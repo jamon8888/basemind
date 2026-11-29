@@ -103,7 +103,6 @@ fn github_only_skips_every_registry_and_nothing_else() {
         "create_release",
         "build-binaries",
         "build-linux-binaries",
-        "build-linux-noavx2",
         "build-windows-installers",
         "build-macos-installers",
         "verify-macos-installers-intel",
@@ -173,7 +172,6 @@ fn finalize_requires_the_full_asset_set() {
     let block = job_block(&workflow, "finalize_release");
     for asset in [
         "basemind-x86_64-unknown-linux-gnu.tar.gz",
-        "basemind-x86_64-unknown-linux-gnu-noavx2.tar.gz",
         "basemind-aarch64-unknown-linux-gnu.tar.gz",
         "basemind-aarch64-apple-darwin.tar.gz",
         "basemind-x86_64-apple-darwin.tar.gz",
@@ -275,7 +273,6 @@ fn finalize_is_gated_on_every_builder_result() {
         "create_release",
         "build-binaries",
         "build-linux-binaries",
-        "build-linux-noavx2",
         "build-windows-installers",
         "build-macos-installers",
         "verify-macos-installers-intel",
@@ -291,7 +288,6 @@ fn finalize_is_gated_on_every_builder_result() {
         "create_release",
         "build-binaries",
         "build-linux-binaries",
-        "build-linux-noavx2",
         "build-windows-installers",
         "build-macos-installers",
         "verify-macos-installers-intel",

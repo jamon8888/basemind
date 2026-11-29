@@ -296,9 +296,8 @@ jobs:
           # which re-runs every builder rather than promoting a partial release. The asset
           # names are the stable names defined by the platform installer specs.
           required=(
-            # archives — full profile and the noavx2 baseline
+            # archives — full profile
             "basemind-x86_64-unknown-linux-gnu.tar.gz"
-            "basemind-x86_64-unknown-linux-gnu-noavx2.tar.gz"
             "basemind-aarch64-unknown-linux-gnu.tar.gz"
             "basemind-aarch64-apple-darwin.tar.gz"
             "basemind-x86_64-apple-darwin.tar.gz"
@@ -815,239 +814,6 @@ jobs:
             "${{ needs.create_release.outputs.release_id }}" \
             "basemind-${variant:+$variant-}${{ matrix.triple }}.tar.gz" application/gzip
 
-  build-linux-noavx2:
-    name: Build Linux no-AVX2 binary (x86_64, SSE2 baseline)
-    needs: [meta, create_release]
-    if: needs.meta.outputs.release_assets_exist != 'true'
-    # The stock x86_64 release links ort's prebuilt ONNX Runtime, which is
-    # compiled with AVX2 and SIGILL-crashes on pre-Haswell CPUs (Sandy Bridge
-    # and older). This leg builds ONNX Runtime from source without AVX and
-    # basemind with `ort-dynamic` against it, so the same `full` feature set
-    # runs on any x86_64 CPU (MLAS dispatches to AVX2/AVX-512 at runtime where
-    # available). The result ships as a separate `-noavx2` archive; the stock
-    # leg is untouched.
-    runs-on: ubuntu-latest
-    container:
-      # Float on :latest like the stock build legs: a digest of a rotating
-      # tag is a time bomb — quay pruned the pinned manifest and every pull
-      # died with "manifest unknown". The glibc-floor audit below catches
-      # any drift the floating image introduces.
-      image: quay.io/pypa/manylinux_2_28_x86_64:latest
-    env:
-      # The container runs as root, but the runner injects HOME=/github/home, which is not
-      # root's home. cargo then aborts with "$HOME differs from euid-obtained home
-      # directory", and git resolves its global config against a directory that is not the
-      # user's, so the ONNX Runtime clone fails with "could not read Username for
-      # 'https://github.com'" — there is no TTY to ask on. Point HOME at root's own home
-      # and both tools behave.
-      HOME: /root
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 0
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.tag || '' }}
-          persist-credentials: false
-
-      - name: Install Rust (in container)
-        shell: bash
-        run: |
-          set -euo pipefail
-          export CARGO_HOME=/opt/cargo
-          export RUSTUP_HOME=/opt/rustup
-          # Pinned rustup-init: sh.rustup.rs is a live script, never pipe it.
-          # Re-pin deliberately on toolchain upgrades (hash from a fresh
-          # HTTPS download of the official static archive).
-          rustup_ver="1.28.2"
-          rustup_sha256="20a06e644b0d9bd2fbdbfd52d42540bdde820ea7df86e92e533c073da0cdd43c"
-          curl -fsSL -o /tmp/rustup-init \
-            "https://static.rust-lang.org/rustup/archive/${rustup_ver}/x86_64-unknown-linux-gnu/rustup-init"
-          echo "${rustup_sha256}  /tmp/rustup-init" | sha256sum -c -
-          chmod +x /tmp/rustup-init
-          /tmp/rustup-init -y --profile minimal --default-toolchain stable
-          rm -f /tmp/rustup-init
-          export PATH="$CARGO_HOME/bin:$PATH"
-          rustup default stable
-          rustup target add x86_64-unknown-linux-gnu
-          echo "CARGO_HOME=/opt/cargo" >> "$GITHUB_ENV"
-          echo "RUSTUP_HOME=/opt/rustup" >> "$GITHUB_ENV"
-          echo "/opt/cargo/bin" >> "$GITHUB_PATH"
-
-      - name: Install system dependencies (AlmaLinux 8)
-        shell: bash
-        run: |
-          set -euo pipefail
-          dnf install -y epel-release
-          dnf install -y dnf-plugins-core
-          dnf config-manager --add-repo https://cli.github.com/packages/rpm/gh-cli.repo
-          dnf install -y \
-            gcc gcc-c++ make cmake pkgconfig \
-            openssl-devel \
-            tesseract \
-            libaom-devel \
-            patchelf gh git \
-            curl wget unzip python3
-          echo "gcc: $(gcc --version | head -1)"
-
-      - name: Install protoc from official release
-        shell: bash
-        run: |
-          set -euo pipefail
-          ver="28.2"
-          zip="protoc-28.2-linux-x86_64.zip"
-          sha256="2febfd42b59ce93a28eb789019a470a3dd0449619bc04f84dad1333da261dec1"
-          mkdir -p /usr/local/protoc
-          cd /tmp
-          curl -fsSL -o "$zip" \
-            "https://github.com/protocolbuffers/protobuf/releases/download/v${ver}/${zip}"
-          echo "${sha256}  ${zip}" | sha256sum -c -
-          unzip -q "$zip" -d /usr/local/protoc
-          ln -sf /usr/local/protoc/bin/protoc /usr/local/bin/protoc
-          echo "PROTOC=/usr/local/bin/protoc" >> "$GITHUB_ENV"
-          protoc --version
-
-      - name: Build libheif from source (1.23.0)
-        shell: bash
-        run: |
-          set -euo pipefail
-          ver="1.23.0"
-          sha256="4c9182b18897617182eed12ab5eb9f9d855b3aa3a736d6bdb31abc034ec7d393"
-          d="$(mktemp -d)"; trap 'rm -rf "$d"' EXIT
-          cd "$d"
-          curl -fsSL -o libheif.tar.gz \
-            "https://github.com/strukturag/libheif/releases/download/v${ver}/libheif-${ver}.tar.gz"
-          echo "${sha256}  libheif.tar.gz" | sha256sum -c -
-          tar xzf libheif.tar.gz
-          cd "libheif-${ver}"
-          mkdir build && cd build
-          cmake .. \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX=/usr/local \
-            -DCMAKE_INSTALL_LIBDIR=lib \
-            -DWITH_EXAMPLES=OFF \
-            -DWITH_GDK_PIXBUF=OFF \
-            -DBUILD_TESTING=OFF \
-            -DWITH_LIBDE265=OFF \
-            -DWITH_X265=OFF \
-            -DWITH_DAV1D=OFF \
-            -DWITH_AOM=ON
-          make -j"$(nproc)"
-          make install
-          ldconfig
-          {
-            echo "PKG_CONFIG_PATH=/usr/local/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
-            echo "LD_LIBRARY_PATH=/usr/local/lib:${LD_LIBRARY_PATH:-}"
-          } >> "$GITHUB_ENV"
-
-      - name: Provision ONNX Runtime (portable x86_64)
-        shell: bash
-        run: |
-          set -euo pipefail
-          # The upstream ONNX Runtime GitHub repository and release assets are currently
-          # unavailable. Use the immutable official PyPI wheel instead of depending on a
-          # disappearing source repository. This wheel is the same ORT version required by
-          # ort-sys and contains the portable Linux CPU runtime used by this archive.
-          ORT_VERSION="1.28.0"
-          ORT_WHEEL="onnxruntime-${ORT_VERSION}-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
-          ORT_WHEEL_SHA256="a166b78ee04f3a37fa1ef82034b6a3ce96d9684e582d4d30b296de83e9998bb5"
-          ORT_WHEEL_URL="https://files.pythonhosted.org/packages/f3/17/4e5ecd8764f87573c495d834ce79e61ecca47f7a01d1e444a606e570edcb/${ORT_WHEEL}"
-          ort_tmp="$(mktemp -d)"
-          trap 'rm -rf "$ort_tmp"' EXIT
-          curl -fsSL --connect-timeout 30 --max-time 600 --retry 3 \
-            -o "$ort_tmp/$ORT_WHEEL" "$ORT_WHEEL_URL"
-          echo "$ORT_WHEEL_SHA256  $ort_tmp/$ORT_WHEEL" | sha256sum -c -
-          unzip -oq "$ort_tmp/$ORT_WHEEL" \
-            onnxruntime/capi/libonnxruntime.so.1.28.0 \
-            onnxruntime/capi/libonnxruntime_providers_shared.so \
-            -d "$ort_tmp"
-          mkdir -p /opt/ort/lib
-          cp "$ort_tmp/onnxruntime/capi/libonnxruntime.so.1.28.0" /opt/ort/lib/
-          cp "$ort_tmp/onnxruntime/capi/libonnxruntime_providers_shared.so" /opt/ort/lib/
-          ln -sf "libonnxruntime.so.${ORT_VERSION}" /opt/ort/lib/libonnxruntime.so.1
-          ln -sf libonnxruntime.so.1 /opt/ort/lib/libonnxruntime.so
-          ls -la /opt/ort/lib/libonnxruntime*
-
-      - name: Build release binary (full + ort-dynamic)
-        shell: bash
-        run: |
-          set -euo pipefail
-          # ort-dynamic loads libonnxruntime.so at runtime (no link-time ORT),
-          # so no ORT env vars are needed at build time. The .so is staged into
-          # release/deps next so package-release.sh bundles it into lib/.
-          cargo build --release --features full,ort-dynamic --bin basemind \
-            --target x86_64-unknown-linux-gnu
-          cp /opt/ort/lib/libonnxruntime.so* \
-            target/x86_64-unknown-linux-gnu/release/deps/
-          ls -la target/x86_64-unknown-linux-gnu/release/deps/ | grep onnxruntime
-
-      - name: Verify glibc floor (<= 2.28)
-        shell: bash
-        run: |
-          set -euo pipefail
-          bin="target/x86_64-unknown-linux-gnu/release/basemind"
-          max="$(objdump -T "$bin" | grep -oE 'GLIBC_[0-9]+\.[0-9]+' | sort -V | tail -1 || true)"
-          echo "highest glibc symbol required: ${max:-none}"
-          if [ -n "$max" ] && \
-             [ "$(printf '%s\nGLIBC_2.28\n' "$max" | sort -V | tail -1)" != "GLIBC_2.28" ]; then
-            echo "::error::basemind requires $max (> GLIBC_2.28); a dependency pulled a newer glibc symbol"
-            exit 1
-          fi
-          echo "✓ glibc floor verified: ${max:-none} <= GLIBC_2.28"
-
-      - name: Package release (noavx2 archive)
-        shell: bash
-        run: |
-          set -euo pipefail
-          ./scripts/package-release.sh x86_64-unknown-linux-gnu
-          mv basemind-x86_64-unknown-linux-gnu.tar.gz \
-            basemind-x86_64-unknown-linux-gnu-noavx2.tar.gz
-          tar tzf basemind-x86_64-unknown-linux-gnu-noavx2.tar.gz | sort
-
-      - name: Smoke-test packaged noavx2 binary (ONNX Runtime loads)
-        shell: bash
-        run: |
-          set -euo pipefail
-          archive="basemind-x86_64-unknown-linux-gnu-noavx2.tar.gz"
-          dir="$(mktemp -d)"
-          tar xzf "$archive" -C "$dir"
-          # Binary + its bundled ORT load — the exact runtime shape ort-dynamic
-          # resolves (binary RPATH $ORIGIN/lib, lib/ closure). A broken RPATH,
-          # SONAME, or missing bundled dep fails here instead of shipping.
-          "$dir/basemind" --version
-          test -f "$dir/lib/libonnxruntime.so.1"
-          # ponytail: no embedding session here on purpose — that needs a model
-          # download; linkage proof (dlopen name/RPATH/SONAME + real dlopen) is
-          # the deterministic gate that blocks a broken bundle before publish.
-          # ort-dynamic is load-dynamic: no DT_NEEDED entry exists for ORT, so
-          # ldd can never list it (the macOS twin builds the same way). Prove
-          # the other side of the chain instead — the binary carries the
-          # dlopen target name, and the RUNPATH/ctypes checks below resolve it.
-          # grep -a directly on the file: `strings | grep -q` dies under
-          # `set -o pipefail` (grep -q exits on first match, strings gets
-          # SIGPIPE, pipeline fails even when the match is there).
-          grep -aq "libonnxruntime" "$dir/basemind" || {
-            echo "::error::basemind binary has no libonnxruntime runtime reference"; exit 1
-          }
-          readelf -d "$dir/basemind" | grep -q "RUNPATH.*\$ORIGIN/lib" || {
-            echo "::error::basemind RUNPATH missing \$ORIGIN/lib"; readelf -d "$dir/basemind"; exit 1
-          }
-          ( cd "$dir" && python3 -c "import ctypes; ctypes.CDLL('./lib/libonnxruntime.so.1'); print('libonnxruntime.so.1 load OK')" )
-
-      - name: Upload to GitHub release
-        shell: bash
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          tag="${{ needs.meta.outputs.tag }}"
-          archive="basemind-x86_64-unknown-linux-gnu-noavx2.tar.gz"
-          if [ ! -f "$archive" ]; then
-            echo "::error::Archive not found: $archive"
-            exit 1
-          fi
-          git config --global --add safe.directory "${GITHUB_WORKSPACE:-/__w/basemind/basemind}"
-          gh release upload "$tag" "$archive" --clobber --repo "$GITHUB_REPOSITORY"
-
   build-windows-installers:
     name: Build Windows x64 installers
     # One tag, one release record: the installers are uploaded to the SAME draft that
@@ -1292,7 +1058,6 @@ jobs:
         create_release,
         build-binaries,
         build-linux-binaries,
-        build-linux-noavx2,
         build-windows-installers,
         build-macos-installers,
         verify-macos-installers-intel,
@@ -1324,7 +1089,6 @@ jobs:
           # archives no downloader could verify.
           required=(
             "basemind-x86_64-unknown-linux-gnu.tar.gz"
-            "basemind-x86_64-unknown-linux-gnu-noavx2.tar.gz"
             "basemind-aarch64-unknown-linux-gnu.tar.gz"
             "basemind-aarch64-apple-darwin.tar.gz"
             "basemind-x86_64-apple-darwin.tar.gz"
@@ -1391,7 +1155,6 @@ jobs:
         create_release,
         build-binaries,
         build-linux-binaries,
-        build-linux-noavx2,
         build-windows-installers,
         build-macos-installers,
         verify-macos-installers-intel,
@@ -1407,7 +1170,6 @@ jobs:
       (needs.create_release.result == 'success' || needs.create_release.result == 'skipped') &&
       (needs.build-binaries.result == 'success' || needs.build-binaries.result == 'skipped') &&
       (needs.build-linux-binaries.result == 'success' || needs.build-linux-binaries.result == 'skipped') &&
-      (needs.build-linux-noavx2.result == 'success' || needs.build-linux-noavx2.result == 'skipped') &&
       (needs.build-windows-installers.result == 'success' || needs.build-windows-installers.result == 'skipped') &&
       (needs.build-macos-installers.result == 'success' || needs.build-macos-installers.result == 'skipped') &&
       (needs.verify-macos-installers-intel.result == 'success' || needs.verify-macos-installers-intel.result == 'skipped')
@@ -1441,7 +1203,6 @@ jobs:
           # downloader broke. Promotion stays a draft until the complete set exists.
           required=(
             "basemind-x86_64-unknown-linux-gnu.tar.gz"
-            "basemind-x86_64-unknown-linux-gnu-noavx2.tar.gz"
             "basemind-aarch64-unknown-linux-gnu.tar.gz"
             "basemind-aarch64-apple-darwin.tar.gz"
             "basemind-x86_64-apple-darwin.tar.gz"
