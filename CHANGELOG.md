@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-11-29
+
+> **Minor release.** This release uses persisted-schema version `40`; the first
+> scan after upgrading may pay one full re-index (durable, not destructive — see
+> `src/version.rs`).
+
 ### Fixed
 
 - macOS ARM64 release builds link again. Since ort-sys 2.0.0-rc.15, ONNX Runtime's CoreML objects
