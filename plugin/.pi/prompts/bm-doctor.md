@@ -5,7 +5,7 @@ description: Diagnose and recover basemind when it isn't working (MCP tools miss
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
 Content-Hash: blake3:d18c2a03afd47a94e196f546ca9f4252a1afc10741df2b842b29ec2b370d9817
-Source-Hash: blake3:1376884e98069ebfdf19b12a1ce6420fd9f7660762878af09468f407f5cf29b0
+Source-Hash: blake3:dca8e4e4f1ed16726b76d4fe23d162cec37d87bf5cf35029e66209927f231dda
 Schema-Version: v1
 -->
 

@@ -1,21 +1,21 @@
 {
   "schema_version": "v1",
-  "source_hash": "blake3:1376884e98069ebfdf19b12a1ce6420fd9f7660762878af09468f407f5cf29b0",
+  "source_hash": "blake3:dca8e4e4f1ed16726b76d4fe23d162cec37d87bf5cf35029e66209927f231dda",
   "outputs": {
     ".agents/plugins/marketplace.json": {
       "content_hash": "blake3:78189fefdd8492d75281889f129959af92da377da3cb98413c3abd1b040d2691",
       "mode": "0644"
     },
     ".claude-plugin/marketplace.json": {
-      "content_hash": "blake3:b4b310fc85c5bfb8cd767e75dfcc3edf3f1bcde6eb920eefba7f10866d2bc85d",
+      "content_hash": "blake3:729a950334fa2b7a8b068761660ebb58edb47a07ac49b27dc8840f11b155b5d4",
       "mode": "0644"
     },
     ".claude-plugin/plugin.json": {
-      "content_hash": "blake3:0a3edcb660b271ca664e4e4a8d6d9952d072016e5e1b05b0d55cb4e0cc7a5472",
+      "content_hash": "blake3:cfaf470679ffcf734bac7eecc95730062b19cf60598cc5c1302af27c72a09479",
       "mode": "0644"
     },
     ".codex-plugin/plugin.json": {
-      "content_hash": "blake3:46c3cacdeb19a6f2b7fe2a997bdb299b37aa643aef7e7fa1154fe55a038ca13b",
+      "content_hash": "blake3:5f25f831d2bac62fe4d5edde4cddf002ab791814aaf4bd91cdc05c6aed8d6ba7",
       "mode": "0644"
     },
     ".cursor-plugin/commands/bm-doctor.md": {
@@ -47,11 +47,11 @@
       "mode": "0644"
     },
     ".cursor-plugin/marketplace.json": {
-      "content_hash": "blake3:f615040d2700fa4900cbbab9d5f58b65632fa77a092a4dc83230c7300a5547bf",
+      "content_hash": "blake3:a5d4e5211d093e176006561dc34e5621778c385295670fe31812daab3a772876",
       "mode": "0644"
     },
     ".cursor-plugin/plugin.json": {
-      "content_hash": "blake3:b40096998ce88d1d84fcf0e9bd51ebdb98498731c747d61ce0c8359d188ae10c",
+      "content_hash": "blake3:ffc1a0ae5841535511801f651cf0ef266c633bea95023bf374f6c9eec3f7fc1b",
       "mode": "0644"
     },
     ".cursor-plugin/skills/basemind-cli/SKILL.md": {
@@ -135,19 +135,19 @@
       "mode": "0644"
     },
     ".factory-plugin/plugin.json": {
-      "content_hash": "blake3:dc797d310efac4a70bad6c5c8e2a978a44e09a4bf289cb55f71a58bac83f81ce",
+      "content_hash": "blake3:4c53390cb7d5ab518c4f1c783cc9e101ac1a925ded5b22dfe0b036e84f401b2e",
       "mode": "0644"
     },
     ".github/plugin/marketplace.json": {
-      "content_hash": "blake3:d6d13c5c15c5bc79a6ceec379097e379a97e9e4a0d04dd7acab4f1a633ec06c0",
+      "content_hash": "blake3:b02f84bd6c5d3f90a907cd549796af3f232c4836cd0676578787d5d9b2025709",
       "mode": "0644"
     },
     ".hermes/package/pyproject.toml": {
-      "content_hash": "blake3:42b6f6548f2c8939f2057808d99be163203980213a48e938d19aee2d3de08e26",
+      "content_hash": "blake3:8f1e57ceecdabe7d1ca927be25e4ae3eede80b09adf3fb09947c524fde490735",
       "mode": "0644"
     },
     ".hermes/package/src/basemind_hermes_plugin/__init__.py": {
-      "content_hash": "blake3:ec30a1070a4bdf93d317e9fb0c81b0e3d4ea4bd7d22228d60e847c30358817e3",
+      "content_hash": "blake3:312389f90f963a89c77039b423e097534798bd05ea74548bc2a434c7396a973b",
       "mode": "0644"
     },
     ".hermes/package/src/basemind_hermes_plugin/commands/bm-doctor.md": {
@@ -179,7 +179,7 @@
       "mode": "0644"
     },
     ".hermes/package/src/basemind_hermes_plugin/plugin.yaml": {
-      "content_hash": "blake3:cba03424122db685574775190d2fabd8931a20dcd188e324f24946ac49fe13c1",
+      "content_hash": "blake3:8d1c310fe0ab0a348a0717cb59bc50f9af6dd738308b3c6cb575a4d530a05e21",
       "mode": "0644"
     },
     ".hermes/package/src/basemind_hermes_plugin/skills/basemind-cli/SKILL.md": {
@@ -263,7 +263,7 @@
       "mode": "0644"
     },
     ".hermes/plugins/basemind/__init__.py": {
-      "content_hash": "blake3:ec30a1070a4bdf93d317e9fb0c81b0e3d4ea4bd7d22228d60e847c30358817e3",
+      "content_hash": "blake3:312389f90f963a89c77039b423e097534798bd05ea74548bc2a434c7396a973b",
       "mode": "0644"
     },
     ".hermes/plugins/basemind/commands/bm-doctor.md": {
@@ -295,7 +295,7 @@
       "mode": "0644"
     },
     ".hermes/plugins/basemind/plugin.yaml": {
-      "content_hash": "blake3:cba03424122db685574775190d2fabd8931a20dcd188e324f24946ac49fe13c1",
+      "content_hash": "blake3:8d1c310fe0ab0a348a0717cb59bc50f9af6dd738308b3c6cb575a4d530a05e21",
       "mode": "0644"
     },
     ".hermes/plugins/basemind/skills/basemind-cli/SKILL.md": {
@@ -655,7 +655,7 @@
       "mode": "0644"
     },
     "gemini-extension.json": {
-      "content_hash": "blake3:5a784652cf99ea000d51ff843de784036e5fd0364d9e422af9f1d7d493481ccd",
+      "content_hash": "blake3:40a4959b7c22dcc5b2facfd91d868d36a8cd7d2934ef4892260c2782c315228b",
       "mode": "0644"
     },
     "hooks/hooks.json": {
@@ -679,7 +679,7 @@
       "mode": "0755"
     },
     "kimi.plugin.json": {
-      "content_hash": "blake3:6deb4f8a4b21891cc0d659494f817f8350f70af84c0b69ea3b1e107399307649",
+      "content_hash": "blake3:11d306df3818e963cc61e1889e0dc54f278ba621714213c32c72fc2c9788408b",
       "mode": "0644"
     },
     "mcp.json": {
@@ -687,11 +687,11 @@
       "mode": "0644"
     },
     "package.json": {
-      "content_hash": "blake3:df3a326124c125267a50f47a6cc54c79aa0c981818341aec30f4529e9542602f",
+      "content_hash": "blake3:d546f4629deab1ba46574a685680106bdfe93dda0cb7e39d381d0fd0a3cb2cf8",
       "mode": "0644"
     },
     "plugin.json": {
-      "content_hash": "blake3:b55d7baaaf509429200fb2cab61614ee65abc94d8ee85fefed0cdbab8fc42211",
+      "content_hash": "blake3:367180c37ae742e712f033240c21748456cdfb815a4d1c72ee58ac3c1950c832",
       "mode": "0644"
     },
     "scripts/mcp-launch.sh": {

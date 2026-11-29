@@ -939,28 +939,33 @@ jobs:
             echo "LD_LIBRARY_PATH=/usr/local/lib:${LD_LIBRARY_PATH:-}"
           } >> "$GITHUB_ENV"
 
-      - name: Build ONNX Runtime from source (no AVX)
+      - name: Provision ONNX Runtime (portable x86_64)
         shell: bash
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # The container has no GitHub credentials and an anonymous clone of
-          # microsoft/onnxruntime is refused, so git asks for a username there is no TTY
-          # to answer on and the step dies at "could not read Username for
-          # 'https://github.com'". Authenticate with the checkout's own token — reading a
-          # public repository is allowed for any valid token — and leave it unset when
-          # there is none, so a local run stays anonymous.
-          if [ -n "${GITHUB_TOKEN:-}" ]; then
-            # Write the credential to a file git reads through the store helper: the
-            # config-file pair leaves the password empty when HOME is not the user's,
-            # and git then prompts with no TTY to answer on.
-            printf 'https://x-access-token:%s@github.com\n' "$GITHUB_TOKEN" > "$HOME/.git-credentials"
-            chmod 600 "$HOME/.git-credentials"
-            git config --global credential.helper store
-          fi
-          # ORT_VERSION must match ort-sys's dist.tsv for x86_64-unknown-linux-gnu.
-          ./scripts/build-ort-noavx2.sh /tmp/ort-src /tmp/ort-build /opt/ort
+          # The upstream ONNX Runtime GitHub repository and release assets are currently
+          # unavailable. Use the immutable official PyPI wheel instead of depending on a
+          # disappearing source repository. This wheel is the same ORT version required by
+          # ort-sys and contains the portable Linux CPU runtime used by this archive.
+          ORT_VERSION="1.28.0"
+          ORT_WHEEL="onnxruntime-${ORT_VERSION}-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
+          ORT_WHEEL_SHA256="a166b78ee04f3a37fa1ef82034b6a3ce96d9684e582d4d30b296de83e9998bb5"
+          ORT_WHEEL_URL="https://files.pythonhosted.org/packages/f3/17/4e5ecd8764f87573c495d834ce79e61ecca47f7a01d1e444a606e570edcb/${ORT_WHEEL}"
+          ort_tmp="$(mktemp -d)"
+          trap 'rm -rf "$ort_tmp"' EXIT
+          curl -fsSL --connect-timeout 30 --max-time 600 --retry 3 \
+            -o "$ort_tmp/$ORT_WHEEL" "$ORT_WHEEL_URL"
+          echo "$ORT_WHEEL_SHA256  $ort_tmp/$ORT_WHEEL" | sha256sum -c -
+          unzip -oq "$ort_tmp/$ORT_WHEEL" \
+            onnxruntime/capi/libonnxruntime.so.1.28.0 \
+            onnxruntime/capi/libonnxruntime_providers_shared.so \
+            -d "$ort_tmp"
+          mkdir -p /opt/ort/lib
+          cp "$ort_tmp/onnxruntime/capi/libonnxruntime.so.1.28.0" /opt/ort/lib/
+          cp "$ort_tmp/onnxruntime/capi/libonnxruntime_providers_shared.so" /opt/ort/lib/
+          ln -sf "libonnxruntime.so.${ORT_VERSION}" /opt/ort/lib/libonnxruntime.so.1
+          ln -sf libonnxruntime.so.1 /opt/ort/lib/libonnxruntime.so
+          ls -la /opt/ort/lib/libonnxruntime*
 
       - name: Build release binary (full + ort-dynamic)
         shell: bash

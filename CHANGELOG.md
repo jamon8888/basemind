@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.1] - 2026-11-29
+
+### Fixed
+
+- Release no-AVX2 Linux packaging now uses the pinned official ONNX Runtime PyPI wheel when
+  the upstream source repository is unavailable.
+
 ## [0.40.0] - 2026-11-29
 
 > **Minor release.** This release uses persisted-schema version `40`; the first
