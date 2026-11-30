@@ -484,9 +484,10 @@ jobs:
       # link for anything older. rustc defaults to 11.0 on aarch64-apple-darwin, and cc and
       # cmake default to the runner's own macOS, so without this the link dies with:
       #   Undefined symbols for architecture arm64: "___isPlatformVersionAtLeast"
-      # Matching the artifact's target is the only value that links, so the macOS binaries
-      # require macOS 13.4 or later.
-      MACOSX_DEPLOYMENT_TARGET: "13.4"
+      # Matching the artifact's target is the only value that links. ARM64 uses the pinned
+      # ONNX Runtime's 13.4 floor; Intel binaries target macOS 15.0 because the universal
+      # DMG's x86_64 executable is verified against that exact minimum on macos-15-intel.
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.triple == 'x86_64-apple-darwin' && '15.0' || '13.4' }}
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6

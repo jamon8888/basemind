@@ -37,13 +37,13 @@
 #ifndef LegalVariant
   #define LegalVariant 0
 #endif
-#if LegalVariant == 1
+#if LegalVariant = 1
   #define IsLegal 1
 #else
   #define IsLegal 0
 #endif
 
-#if IsLegal == 1
+#if IsLegal = 1
   #define ProductName "Basemind (hacienda-legal)"
   #define InstallSubdir "Basemind-Hacienda-Legal"
   #define ProfileLabel "hacienda-legal"

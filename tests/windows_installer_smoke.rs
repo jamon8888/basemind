@@ -80,6 +80,11 @@ fn inno_script_installs_cli_mcp_only_per_user() {
     // The two variants are separately upgradeable and driven by the build define.
     assert!(iss.matches("AppId").count() >= 2, "both profiles need a stable AppId");
     assert!(iss.contains("LegalVariant"), "profile switch must be build-driven");
+    assert!(
+        iss.contains("#if LegalVariant = 1"),
+        "Inno Setup comparisons must use its `=` operator"
+    );
+    assert!(!iss.contains("LegalVariant == 1") && !iss.contains("IsLegal == 1"));
 
     // PATH handling: write to HKCU\Environment\Path, idempotent, with uninstall removal.
     assert!(iss.contains("HKEY_CURRENT_USER"));

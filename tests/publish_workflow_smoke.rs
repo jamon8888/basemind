@@ -390,6 +390,10 @@ fn installers_are_verified_before_promotion() {
 fn macos_uses_pinned_ort_and_official_intel_minimum() {
     let workflow = workflow();
     assert!(
+        workflow.contains("matrix.triple == 'x86_64-apple-darwin' && '15.0' || '13.4'"),
+        "Intel release binaries must be built with the macOS 15 deployment target"
+    );
+    assert!(
         !workflow.contains("--min-macos"),
         "the official minimum is enforced by validate.sh (x86_64 minos exactly 15.0); \
          no workflow override may weaken it"

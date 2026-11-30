@@ -147,9 +147,9 @@ Required assets, for both release profiles (`full` and `hacienda-legal`):
 
 | Group | Assets |
 | --- | --- |
-| Archives — `full` + baseline | `basemind-{x86_64,aarch64}-unknown-linux-gnu.tar.gz`, `basemind-x86_64-unknown-linux-gnu-noavx2.tar.gz`, `basemind-{aarch64,x86_64}-apple-darwin.tar.gz`, `basemind-x86_64-pc-windows-msvc.zip` |
-| Archives — `hacienda-legal` | same five shapes, prefixed `basemind-hacienda-legal-` |
-| Archives — `hacienda` | same five shapes, prefixed `basemind-hacienda-` (a required matrix leg) |
+| Archives — `full` + baseline | `basemind-{x86_64,aarch64}-unknown-linux-gnu.tar.gz`, `basemind-{aarch64,x86_64}-apple-darwin.tar.gz`, `basemind-x86_64-pc-windows-msvc.zip` |
+| Archives — `hacienda-legal` | same four platform shapes, prefixed `basemind-hacienda-legal-` |
+| Archives — `hacienda` | same four platform shapes, prefixed `basemind-hacienda-` (a required matrix leg) |
 | Windows x64 installers | `basemind-x86_64-pc-windows-msvc-setup.exe`, `basemind-hacienda-legal-x86_64-pc-windows-msvc-setup.exe` |
 | macOS installers | `basemind-aarch64-apple-darwin.dmg`, `basemind-hacienda-legal-aarch64-apple-darwin.dmg`, `basemind-universal-apple-darwin.dmg`, `basemind-hacienda-legal-universal-apple-darwin.dmg` |
 | Checksums | `basemind_<version>_checksums.txt` — SHA-256 over every archive **and** installer |
