@@ -59,6 +59,23 @@ fn build_driver_produces_both_named_artifacts() {
         ps1.contains("hacienda-legal") && ps1.contains("full"),
         "build-installer.ps1 must accept both profiles"
     );
+    for define in [
+        "\"/DVariant=$Variant\"",
+        "\"/DVersion=$Version\"",
+        "\"/DTriple=$Triple\"",
+        "\"/DSourceDir=$stage\"",
+        "\"/DSetupName=$setupName\"",
+        "\"/DAppId=$appId\"",
+    ] {
+        assert!(
+            ps1.contains(define),
+            "Inno Setup define must be passed as a plain /DName=value argument: {define}"
+        );
+    }
+    assert!(
+        !ps1.contains("/D`\"SourceDir=") && !ps1.contains("/D`\"Version="),
+        "Inno Setup defines must not contain nested quotes that hide the define name"
+    );
 }
 
 #[test]

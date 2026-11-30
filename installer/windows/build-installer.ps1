@@ -177,12 +177,12 @@ try {
     "/O$OutDir",
     "/F$setupName",
     $(if ($Variant -eq 'hacienda-legal') { '/DLegalVariant=1' } else { '/DLegalVariant=0' }),
-    "/D`"Variant=$Variant`"",
-    "/D`"Version=$Version`"",
-    "/D`"Triple=$Triple`"",
-    "/D`"SourceDir=$stage`"",
-    "/D`"SetupName=$setupName`"",
-    "/D`"AppId=$appId`"",
+    "/DVariant=$Variant",
+    "/DVersion=$Version",
+    "/DTriple=$Triple",
+    "/DSourceDir=$stage",
+    "/DSetupName=$setupName",
+    "/DAppId=$appId",
     $issFile
   )
   Write-Host "==> Compiling $setupName (profile: $Variant, version: $Version)"
