@@ -215,8 +215,9 @@ fn linux_protoc_install_has_a_network_fallback() {
     );
     assert!(
         linux.contains("experimental_allow_proto3_optional")
-            && linux.contains("protoc is too old or invalid"),
-        "the workflow must reject a protoc too old for lance-encoding"
+            && linux.contains("descriptor_set_out")
+            && linux.contains("proto3 optional generation failed"),
+        "the workflow must compile a proto3-optional probe before building"
     );
 }
 

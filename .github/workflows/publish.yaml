@@ -738,8 +738,19 @@ jobs:
               "https://repo1.maven.org/maven2/com/google/protobuf/protoc/${maven_ver}/${maven_bin}"
             chmod +x "$protoc_path"
           fi
-          if ! "$protoc_path" --help | grep -q -- '--experimental_allow_proto3_optional'; then
-            echo "::error::protoc is too old or invalid; --experimental_allow_proto3_optional is required."
+          probe_dir="$(mktemp -d)"
+          trap 'rm -rf "$probe_dir"' EXIT
+          cat > "$probe_dir/probe.proto" <<'PROTO'
+          syntax = "proto3";
+          message Probe {
+            optional string value = 1;
+          }
+          PROTO
+          if ! "$protoc_path" \
+            --experimental_allow_proto3_optional \
+            --descriptor_set_out="$probe_dir/probe.pb" \
+            --proto_path="$probe_dir" probe.proto; then
+            echo "::error::protoc is too old or invalid; proto3 optional generation failed."
             "$protoc_path" --version || true
             exit 1
           fi
