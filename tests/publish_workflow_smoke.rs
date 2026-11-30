@@ -206,16 +206,17 @@ fn linux_protoc_install_has_a_network_fallback() {
     let workflow = workflow();
     let linux = job_block(&workflow, "build-linux-binaries");
     assert!(
-        linux.contains("protobuf-compiler"),
-        "Linux container dependencies must include the distro protoc fallback"
+        linux.contains("repo1.maven.org/maven2/com/google/protobuf/protoc"),
+        "Linux protoc installation must have a modern Maven Central fallback"
     );
     assert!(
-        linux.contains("--retry-all-errors") && linux.contains("command -v protoc"),
-        "official protoc download must retry and verify the fallback executable"
+        linux.contains("--retry 5") && linux.contains("--connect-timeout 30"),
+        "protoc downloads must retry with curl options supported by AlmaLinux 8"
     );
     assert!(
-        linux.contains("Official protoc") && linux.contains("distro fallback"),
-        "the workflow must make the protoc fallback explicit in its logs"
+        linux.contains("experimental_allow_proto3_optional")
+            && linux.contains("protoc is too old or invalid"),
+        "the workflow must reject a protoc too old for lance-encoding"
     );
 }
 

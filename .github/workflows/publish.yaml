@@ -707,7 +707,7 @@ jobs:
             tesseract \
             libaom-devel \
             patchelf gh \
-            git curl wget unzip protobuf-compiler
+            git curl wget unzip
           echo "gcc: $(gcc --version | head -1)"
 
       - name: Install protoc from official release
@@ -716,20 +716,31 @@ jobs:
           set -euo pipefail
           ver="28.2"
           zip="protoc-${ver}-${{ matrix.protoc_arch }}.zip"
+          protoc_path="/usr/local/bin/protoc"
           mkdir -p /usr/local/protoc
           cd /tmp
-          if curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 \
-            --connect-timeout 30 --max-time 300 -o "$zip" \
+          if curl -fsSL --retry 5 --retry-delay 3 --connect-timeout 30 --max-time 300 \
+            -o "$zip" \
             "https://github.com/protocolbuffers/protobuf/releases/download/v${ver}/${zip}" \
             && unzip -q "$zip" -d /usr/local/protoc; then
-            ln -sf /usr/local/protoc/bin/protoc /usr/local/bin/protoc
+            ln -sf /usr/local/protoc/bin/protoc "$protoc_path"
             echo "Using official protoc ${ver} release."
           else
-            echo "::warning::Official protoc ${ver} asset unavailable; using AlmaLinux protobuf-compiler."
+            # GitHub release assets can transiently return CDN errors (for example HTTP 618).
+            # Maven Central publishes the same modern protoc executable per architecture and
+            # is a stable fallback; the old AlmaLinux 8 package (3.5.0) is not compatible with
+            # lance-encoding's proto3 optional generation.
+            maven_ver="4.28.2"
+            maven_bin="protoc-${maven_ver}-${{ matrix.protoc_arch }}.exe"
+            echo "::warning::Official protoc ${ver} asset unavailable; using Maven Central ${maven_ver}."
+            curl -fsSL --retry 5 --retry-delay 3 --connect-timeout 30 --max-time 300 \
+              -o "$protoc_path" \
+              "https://repo1.maven.org/maven2/com/google/protobuf/protoc/${maven_ver}/${maven_bin}"
+            chmod +x "$protoc_path"
           fi
-          protoc_path="$(command -v protoc || true)"
-          if [ -z "$protoc_path" ]; then
-            echo "::error::No protoc executable is available after official-download and distro fallback."
+          if ! "$protoc_path" --help | grep -q -- '--experimental_allow_proto3_optional'; then
+            echo "::error::protoc is too old or invalid; --experimental_allow_proto3_optional is required."
+            "$protoc_path" --version || true
             exit 1
           fi
           echo "PROTOC=$protoc_path" >> "$GITHUB_ENV"
