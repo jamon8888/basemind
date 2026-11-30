@@ -15,7 +15,7 @@ on:
       version:
         description: Version to stamp on the asset set (must match Cargo.toml)
         required: true
-        default: "0.40.1-rc.2"
+        default: "0.40.1-rc.3"
       source_ref:
         description: Git ref to build (defaults to the merged main commit)
         required: false

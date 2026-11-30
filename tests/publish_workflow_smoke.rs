@@ -201,6 +201,24 @@ fn complete_release_detection_counts_the_full_set() {
     );
 }
 
+#[test]
+fn linux_protoc_install_has_a_network_fallback() {
+    let workflow = workflow();
+    let linux = job_block(&workflow, "build-linux-binaries");
+    assert!(
+        linux.contains("protobuf-compiler"),
+        "Linux container dependencies must include the distro protoc fallback"
+    );
+    assert!(
+        linux.contains("--retry-all-errors") && linux.contains("command -v protoc"),
+        "official protoc download must retry and verify the fallback executable"
+    );
+    assert!(
+        linux.contains("Official protoc") && linux.contains("distro fallback"),
+        "the workflow must make the protoc fallback explicit in its logs"
+    );
+}
+
 /// A publish run is never cancelled mid-flight: cargo publish and release promotion are
 /// irreversible, so `cancel-in-progress` must be false.
 #[test]

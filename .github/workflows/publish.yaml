@@ -707,7 +707,7 @@ jobs:
             tesseract \
             libaom-devel \
             patchelf gh \
-            git curl wget unzip
+            git curl wget unzip protobuf-compiler
           echo "gcc: $(gcc --version | head -1)"
 
       - name: Install protoc from official release
@@ -718,12 +718,22 @@ jobs:
           zip="protoc-${ver}-${{ matrix.protoc_arch }}.zip"
           mkdir -p /usr/local/protoc
           cd /tmp
-          curl -fsSL -o "$zip" \
-            "https://github.com/protocolbuffers/protobuf/releases/download/v${ver}/${zip}"
-          unzip -q "$zip" -d /usr/local/protoc
-          ln -sf /usr/local/protoc/bin/protoc /usr/local/bin/protoc
-          echo "PROTOC=/usr/local/bin/protoc" >> "$GITHUB_ENV"
-          protoc --version
+          if curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 \
+            --connect-timeout 30 --max-time 300 -o "$zip" \
+            "https://github.com/protocolbuffers/protobuf/releases/download/v${ver}/${zip}" \
+            && unzip -q "$zip" -d /usr/local/protoc; then
+            ln -sf /usr/local/protoc/bin/protoc /usr/local/bin/protoc
+            echo "Using official protoc ${ver} release."
+          else
+            echo "::warning::Official protoc ${ver} asset unavailable; using AlmaLinux protobuf-compiler."
+          fi
+          protoc_path="$(command -v protoc || true)"
+          if [ -z "$protoc_path" ]; then
+            echo "::error::No protoc executable is available after official-download and distro fallback."
+            exit 1
+          fi
+          echo "PROTOC=$protoc_path" >> "$GITHUB_ENV"
+          "$protoc_path" --version
 
       - name: Build libheif from source (1.23.0)
         shell: bash
