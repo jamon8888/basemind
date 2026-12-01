@@ -216,9 +216,10 @@ runs:
           if ($LASTEXITCODE -ne 0) {
             throw "Failed to install libheif via vcpkg"
           }
-          $libheifLib = Join-Path $vcpkgRoot "installed\x64-windows-static-md\lib\libheif.lib"
-          if (-not (Test-Path $libheifLib)) {
-            throw "vcpkg completed without producing $libheifLib"
+          $libheifLib = Get-ChildItem (Join-Path $vcpkgRoot "installed\x64-windows-static-md\lib") -Filter "*.lib" |
+            Where-Object { $_.BaseName -in @("heif", "libheif") } | Select-Object -First 1
+          if (-not $libheifLib) {
+            throw "vcpkg completed without producing heif.lib or libheif.lib"
           }
 
           Add-Content -Path $env:GITHUB_ENV -Value "VCPKG_ROOT=$vcpkgRoot"

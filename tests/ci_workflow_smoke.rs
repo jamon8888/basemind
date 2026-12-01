@@ -74,7 +74,7 @@ fn windows_action_provisions_vcpkg_ninja_and_libheif() {
         action.contains("choco install -y ninja")
             && action.contains("Get-Command ninja")
             && action.contains("libheif:x64-windows-static-md")
-            && action.contains("installed\\x64-windows-static-md\\lib\\libheif.lib"),
+            && action.contains("BaseName -in @("),
         "Windows dependencies must provision Ninja and verify libheif before Cargo"
     );
 }
