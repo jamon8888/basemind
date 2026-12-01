@@ -99,9 +99,9 @@ Source: "{#SourceDir}\basemind.toml"; DestDir: "{userappdata}\Basemind\{#Profile
   and broadcast WM_SETTINGCHANGE so new shells pick it up without a logoff. }
 
 const
-  HWND_BROADCAST = LongWord($ffff);
-  WM_SETTINGCHANGE = LongWord($001A);
-  SMTO_ABORTIFHUNG = LongWord($0002);
+  BM_HWND_BROADCAST = LongWord($ffff);
+  BM_WM_SETTINGCHANGE = LongWord($001A);
+  BM_SMTO_ABORTIFHUNG = LongWord($0002);
   EnvironmentKey = 'Environment';
   PathValueName = 'Path';
 
@@ -114,8 +114,8 @@ procedure BroadcastEnvironmentChange;
 var
   ResultCode: LongWord;
 begin
-  SendMessageTimeout(HWND_BROADCAST, WM_SETTINGCHANGE, 0, 'Environment',
-    SMTO_ABORTIFHUNG, 2000, ResultCode);
+  SendMessageTimeout(BM_HWND_BROADCAST, BM_WM_SETTINGCHANGE, 0, 'Environment',
+    BM_SMTO_ABORTIFHUNG, 2000, ResultCode);
 end;
 
 function PathContainsDir(const PathValue, Dir: string): Boolean;

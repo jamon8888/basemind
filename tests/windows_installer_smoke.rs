@@ -111,6 +111,9 @@ fn inno_script_installs_cli_mcp_only_per_user() {
     assert!(iss.contains("RegWriteStringValue"));
     assert!(iss.contains("CurStepChanged"));
     assert!(iss.contains("CurUninstallStepChanged"));
+    assert!(iss.contains("BM_HWND_BROADCAST"));
+    assert!(iss.contains("BM_WM_SETTINGCHANGE"));
+    assert!(iss.contains("BM_SMTO_ABORTIFHUNG"));
 
     // Config template is shipped under %APPDATA%, per profile, without clobbering edits.
     assert!(iss.contains("{userappdata}\\Basemind"));
