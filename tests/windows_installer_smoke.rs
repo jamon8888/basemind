@@ -114,6 +114,12 @@ fn inno_script_installs_cli_mcp_only_per_user() {
     assert!(iss.contains("BM_HWND_BROADCAST"));
     assert!(iss.contains("BM_WM_SETTINGCHANGE"));
     assert!(iss.contains("BM_SMTO_ABORTIFHUNG"));
+    for inno_builtin in ["HWND_BROADCAST", "WM_SETTINGCHANGE", "SMTO_ABORTIFHUNG"] {
+        assert!(
+            !iss.lines().any(|line| line.trim_start().starts_with(&format!("{inno_builtin} ="))),
+            "installer must not redeclare Inno Setup built-in {inno_builtin}"
+        );
+    }
 
     // Config template is shipped under %APPDATA%, per profile, without clobbering edits.
     assert!(iss.contains("{userappdata}\\Basemind"));
