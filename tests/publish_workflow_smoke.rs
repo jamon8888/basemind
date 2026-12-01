@@ -423,8 +423,7 @@ fn macos_packaging_resolves_rpath_dependencies() {
         "macOS packaging must search the dependency setup action's runtime paths"
     );
     assert!(
-        packager.contains("macos_otool_dependencies")
-            && packager.contains("Unable to resolve macOS dependency"),
+        packager.contains("macos_otool_dependencies") && packager.contains("Unable to resolve macOS dependency"),
         "macOS packaging must normalize otool names and fail closed on unresolved dependencies"
     );
 }
