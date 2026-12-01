@@ -111,15 +111,18 @@ fn inno_script_installs_cli_mcp_only_per_user() {
     assert!(iss.contains("RegWriteStringValue"));
     assert!(iss.contains("CurStepChanged"));
     assert!(iss.contains("CurUninstallStepChanged"));
-    assert!(iss.contains("BM_HWND_BROADCAST"));
-    assert!(iss.contains("BM_WM_SETTINGCHANGE"));
-    assert!(iss.contains("BM_SMTO_ABORTIFHUNG"));
-    for inno_builtin in ["HWND_BROADCAST", "WM_SETTINGCHANGE", "SMTO_ABORTIFHUNG"] {
-        assert!(
-            !iss.lines().any(|line| line.trim_start().starts_with(&format!("{inno_builtin} ="))),
-            "installer must not redeclare Inno Setup built-in {inno_builtin}"
-        );
-    }
+    assert!(iss.contains("BM_HWND_BROADCAST = LongWord($ffff);"));
+    assert!(iss.contains("BM_WM_SETTINGCHANGE = LongWord($001A);"));
+    assert!(iss.contains("BM_SMTO_ABORTIFHUNG = LongWord($0002);"));
+    assert!(iss.contains("SendMessageTimeout(BM_HWND_BROADCAST, BM_WM_SETTINGCHANGE,"));
+    assert!(
+        !iss.lines().any(|line| {
+            ["HWND_BROADCAST =", "WM_SETTINGCHANGE =", "SMTO_ABORTIFHUNG ="]
+                .iter()
+                .any(|identifier| line.trim().starts_with(identifier))
+        }),
+        "use installer-specific names for Windows API constants"
+    );
 
     // Config template is shipped under %APPDATA%, per profile, without clobbering edits.
     assert!(iss.contains("{userappdata}\\Basemind"));
