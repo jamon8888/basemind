@@ -403,6 +403,22 @@ fn installers_are_verified_before_promotion() {
     }
 }
 
+#[test]
+fn macos_packaging_resolves_rpath_dependencies() {
+    let packager = std::fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("scripts/package-release.sh"),
+    )
+    .expect("read scripts/package-release.sh");
+    assert!(
+        packager.contains("resolve_macos_dep") && packager.contains("@rpath/*"),
+        "macOS packaging must resolve @rpath dependencies such as libheif"
+    );
+    assert!(
+        packager.contains("DYLD_LIBRARY_PATH"),
+        "macOS packaging must search the dependency setup action's runtime paths"
+    );
+}
+
 /// The universal dylib comes from the pinned PyPI macOS 13 wheels whose SHA-256s
 /// the macOS worker reported; no repo-variable dylib path and no min-macos
 /// override may weaken the official Intel minimum of macOS 15.

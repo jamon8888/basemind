@@ -111,6 +111,51 @@ macos)
     done
     return 1
   }
+  resolve_macos_dep() {
+    local cur="$1" dep="$2" name dir candidate
+    case "$dep" in
+    @rpath/*)
+      name="${dep#@rpath/}"
+      # Rust/CMake commonly emits @rpath for libheif and its codec libraries.
+      # Resolve it using the Mach-O's LC_RPATH entries first, then the runtime
+      # search path exported by the dependency setup action. Once copied, the
+      # install_name_tool pass below rewrites the dependency to @loader_path.
+      while IFS= read -r dir; do
+        [ -n "$dir" ] || continue
+        case "$dir" in
+        @loader_path/*) dir="$(dirname "$cur")/${dir#@loader_path/}" ;;
+        @executable_path/*) dir="$(dirname "${BINS_IN_STAGING[0]}")/${dir#@executable_path/}" ;;
+        esac
+        candidate="$dir/$name"
+        [ -f "$candidate" ] && { printf '%s\n' "$candidate"; return 0; }
+      done < <(otool -l "$cur" 2>/dev/null | awk '
+        /cmd LC_RPATH/ { in_rpath=1; next }
+        in_rpath && $1 == "path" { print $2; in_rpath=0; next }
+        in_rpath && $1 == "cmd" { in_rpath=0 }
+      ')
+      IFS=: read -r -a macos_runtime_dirs <<< "${DYLD_LIBRARY_PATH:-}"
+      for dir in "${macos_runtime_dirs[@]}"; do
+        [ -n "$dir" ] || continue
+        candidate="$dir/$name"
+        [ -f "$candidate" ] && { printf '%s\n' "$candidate"; return 0; }
+      done
+      ;;
+    @loader_path/*)
+      name="${dep#@loader_path/}"
+      candidate="$(dirname "$cur")/$name"
+      [ -f "$candidate" ] && { printf '%s\n' "$candidate"; return 0; }
+      ;;
+    @executable_path/*)
+      name="${dep#@executable_path/}"
+      candidate="$(dirname "${BINS_IN_STAGING[0]}")/${name}"
+      [ -f "$candidate" ] && { printf '%s\n' "$candidate"; return 0; }
+      ;;
+    /*)
+      [ -f "$dep" ] && { printf '%s\n' "$dep"; return 0; }
+      ;;
+    esac
+    return 1
+  }
   QUEUE=("${BINS_IN_STAGING[@]}")
   while [ ${#QUEUE[@]} -gt 0 ]; do
     cur="${QUEUE[0]}"
@@ -120,12 +165,17 @@ macos)
       [ -n "$dep" ] || continue
       case "$dep" in
       /usr/lib/* | /System/*) continue ;;
-      @rpath/* | @loader_path/* | @executable_path/*) continue ;;
       esac
-      [ -f "$dep" ] || continue
-      base=$(basename "$dep")
+      resolved_dep="$dep"
+      case "$dep" in
+      @rpath/* | @loader_path/* | @executable_path/*)
+        resolved_dep="$(resolve_macos_dep "$cur" "$dep")" || continue
+        ;;
+      esac
+      [ -f "$resolved_dep" ] || continue
+      base=$(basename "$resolved_dep")
       was_copied "$base" && continue
-      cp -L "$dep" "$STAGING_DIR/lib/$base" 2>/dev/null || continue
+      cp -L "$resolved_dep" "$STAGING_DIR/lib/$base" 2>/dev/null || continue
       chmod u+w "$STAGING_DIR/lib/$base" 2>/dev/null || true
       copied_bases+=("$base")
       copied_olds+=("$dep")

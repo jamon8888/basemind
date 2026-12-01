@@ -8,7 +8,7 @@ name: bm-scan
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
 Content-Hash: blake3:f41c52efc4a466e6fc1e999e9bacc8d1a13043bca05993e37d0ae2ef12d67a6c
-Source-Hash: blake3:2b2e7439057e282e3626d81474801e6541bc257a1842914ad0e31d21678021c5
+Source-Hash: blake3:9c713ebf7ccf2cbe723c0799f3e19a35c69517a39d0409d9e2cdec27e737a4c7
 Schema-Version: v1
 -->
 

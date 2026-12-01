@@ -92,7 +92,7 @@ Source: "{#SourceDir}\basemind.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\*.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 ; Config template is per-profile so both variants can coexist under one user account.
 ; onlyifdoesntexist keeps a user-edited copy across upgrades.
-Source: "{#SourceDir}\basemind.toml"; DestDir: "{appdata}\Basemind\{#ProfileLabel}"; DestName: "basemind.toml"; Flags: ignoreversion onlyifdoesntexist
+Source: "{#SourceDir}\basemind.toml"; DestDir: "{userappdata}\Basemind\{#ProfileLabel}"; DestName: "basemind.toml"; Flags: ignoreversion onlyifdoesntexist
 
 [Code]
 { Add the install directory to the USER Path (HKCU\Environment\Path), idempotently,

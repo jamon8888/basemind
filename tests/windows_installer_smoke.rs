@@ -113,7 +113,8 @@ fn inno_script_installs_cli_mcp_only_per_user() {
     assert!(iss.contains("CurUninstallStepChanged"));
 
     // Config template is shipped under %APPDATA%, per profile, without clobbering edits.
-    assert!(iss.contains("{appdata}\\Basemind"));
+    assert!(iss.contains("{userappdata}\\Basemind"));
+    assert!(!iss.contains("{appdata}\\Basemind"));
     assert!(iss.contains("onlyifdoesntexist"));
 }
 

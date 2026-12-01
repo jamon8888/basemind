@@ -6,7 +6,7 @@ name: bm-statusline
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
 Content-Hash: blake3:42f854544fb11421d5a299c650e29d3502b9f78141fae46017a712c0c6ebc9ed
-Source-Hash: blake3:da685056f2d32b1f16d2f049491c8908bc26fdaacc94e823f19e72d2908b5afe
+Source-Hash: blake3:a4ef1f9fc799b1ec2563ca3ab7824334703349d6be242d8504cf99b7f2b906ed
 Schema-Version: v1
 -->
 
