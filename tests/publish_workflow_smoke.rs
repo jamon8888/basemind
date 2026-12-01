@@ -219,6 +219,12 @@ fn linux_protoc_install_has_a_network_fallback() {
             && linux.contains("proto3 optional generation failed"),
         "the workflow must compile a proto3-optional probe before building"
     );
+    assert!(
+        linux.contains("PROTOC_INCLUDE=$include_dir")
+            && linux.contains("google/protobuf/empty.proto")
+            && linux.contains("raw.githubusercontent.com/protocolbuffers/protobuf"),
+        "the workflow must provide well-known protobuf includes for the Maven fallback"
+    );
 }
 
 /// A publish run is never cancelled mid-flight: cargo publish and release promotion are

@@ -717,7 +717,8 @@ jobs:
           ver="28.2"
           zip="protoc-${ver}-${{ matrix.protoc_arch }}.zip"
           protoc_path="/usr/local/bin/protoc"
-          mkdir -p /usr/local/protoc
+          include_dir="/usr/local/protoc/include"
+          mkdir -p "$include_dir"
           cd /tmp
           if curl -fsSL --retry 5 --retry-delay 3 --connect-timeout 30 --max-time 300 \
             -o "$zip" \
@@ -738,6 +739,14 @@ jobs:
               "https://repo1.maven.org/maven2/com/google/protobuf/protoc/${maven_ver}/${maven_bin}"
             chmod +x "$protoc_path"
           fi
+          # The Maven fallback is only the protoc executable and does not ship
+          # Google's well-known .proto files. Keep the include tree explicit so
+          # prost-build can resolve imports such as google/protobuf/empty.proto
+          # regardless of which download path succeeded above.
+          mkdir -p "$include_dir/google/protobuf"
+          curl -fsSL --retry 5 --retry-delay 3 --connect-timeout 30 --max-time 300 \
+            -o "$include_dir/google/protobuf/empty.proto" \
+            "https://raw.githubusercontent.com/protocolbuffers/protobuf/v${ver}/src/google/protobuf/empty.proto"
           probe_dir="$(mktemp -d)"
           trap 'rm -rf "$probe_dir"' EXIT
           cat > "$probe_dir/probe.proto" <<'PROTO'
@@ -749,12 +758,14 @@ jobs:
           if ! "$protoc_path" \
             --experimental_allow_proto3_optional \
             --descriptor_set_out="$probe_dir/probe.pb" \
-            --proto_path="$probe_dir" probe.proto; then
+            --proto_path="$probe_dir" \
+            --proto_path="$include_dir" probe.proto; then
             echo "::error::protoc is too old or invalid; proto3 optional generation failed."
             "$protoc_path" --version || true
             exit 1
           fi
           echo "PROTOC=$protoc_path" >> "$GITHUB_ENV"
+          echo "PROTOC_INCLUDE=$include_dir" >> "$GITHUB_ENV"
           "$protoc_path" --version
 
       - name: Build libheif from source (1.23.0)
