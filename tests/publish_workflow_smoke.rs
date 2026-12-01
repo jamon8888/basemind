@@ -405,10 +405,9 @@ fn installers_are_verified_before_promotion() {
 
 #[test]
 fn macos_packaging_resolves_rpath_dependencies() {
-    let packager = std::fs::read_to_string(
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("scripts/package-release.sh"),
-    )
-    .expect("read scripts/package-release.sh");
+    let packager =
+        std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("scripts/package-release.sh"))
+            .expect("read scripts/package-release.sh");
     assert!(
         packager.contains("resolve_macos_dep") && packager.contains("@rpath/*"),
         "macOS packaging must resolve @rpath dependencies such as libheif"

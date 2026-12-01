@@ -164,6 +164,17 @@ runs:
         Write-Host "Installing Tesseract..."
         choco install -y tesseract --no-progress || Write-Host "::warning::Failed to install Tesseract"
 
+        # vcpkg uses Ninja while building libheif. Do not let it fall back to its
+        # downloader: the runner's vcpkg mirror can return HTTP 618 for the
+        # pinned Ninja asset, leaving the build to fail later in libheif-sys.
+        Write-Host "Installing Ninja for vcpkg..."
+        choco install -y ninja --no-progress
+        if ($LASTEXITCODE -ne 0) {
+          throw "Failed to install Ninja"
+        }
+        $ninja = Get-Command ninja -ErrorAction Stop
+        Write-Host "Using Ninja at $($ninja.Source): $(ninja --version)"
+
         # Download tessdata
         $tesseractPath = "C:\Program Files\Tesseract-OCR"
         if (Test-Path $tesseractPath) {
@@ -201,10 +212,18 @@ runs:
         $vcpkgExe = Join-Path $vcpkgRoot "vcpkg.exe"
         if (Test-Path $vcpkgExe) {
           Write-Host "Installing libheif via vcpkg..."
-          & $vcpkgExe install "libheif:x64-windows-static-md" --recurse || `
-            Write-Host "::warning::Failed to install libheif via vcpkg"
+          & $vcpkgExe install "libheif:x64-windows-static-md" --recurse
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to install libheif via vcpkg"
+          }
+          $libheifLib = Join-Path $vcpkgRoot "installed\x64-windows-static-md\lib\libheif.lib"
+          if (-not (Test-Path $libheifLib)) {
+            throw "vcpkg completed without producing $libheifLib"
+          }
 
           Add-Content -Path $env:GITHUB_ENV -Value "VCPKG_ROOT=$vcpkgRoot"
+        } else {
+          throw "vcpkg.exe was not found at $vcpkgExe"
         }
 
         # libheif-sys resolves libheif's zlib dependency through the `vcpkg` crate and emits either

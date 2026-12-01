@@ -7,7 +7,7 @@ description: Onboard (or refresh) basemind in this repo — write basemind.toml 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
 Content-Hash: blake3:7db9ce4d4695183d01130a6e3df855f927e3321d498bff345c2df9efdb7a863a
-Source-Hash: blake3:9c713ebf7ccf2cbe723c0799f3e19a35c69517a39d0409d9e2cdec27e737a4c7
+Source-Hash: blake3:c99771ff12bc1f195687c55eb0e58311870f5f5501b4f71ce79d8300eacc9cc3
 Schema-Version: v1
 -->
 

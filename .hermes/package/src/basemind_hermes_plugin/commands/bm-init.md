@@ -8,7 +8,7 @@ name: bm-init
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
 Content-Hash: blake3:345f725ea99cb95587f8f9093dab0b338cdb3e0bd8a9f1823e7c615b6a912b13
-Source-Hash: blake3:a4ef1f9fc799b1ec2563ca3ab7824334703349d6be242d8504cf99b7f2b906ed
+Source-Hash: blake3:ac0c315a8cb5dfab9aa6cb2082b5831709fbb499aba7b42633e31d06e9ccd2cc
 Schema-Version: v1
 -->
 

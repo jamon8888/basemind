@@ -67,6 +67,18 @@ fn macos_native_library_paths_are_exported_by_the_shared_action() {
     );
 }
 
+#[test]
+fn windows_action_provisions_vcpkg_ninja_and_libheif() {
+    let action = system_dependencies_action();
+    assert!(
+        action.contains("choco install -y ninja")
+            && action.contains("Get-Command ninja")
+            && action.contains("libheif:x64-windows-static-md")
+            && action.contains("installed\\x64-windows-static-md\\lib\\libheif.lib"),
+        "Windows dependencies must provision Ninja and verify libheif before Cargo"
+    );
+}
+
 /// A cache that is only written on success turns one slow run into a loop.
 ///
 /// `Swatinem/rust-cache` does not save when a job fails or is cancelled unless `cache-on-failure`

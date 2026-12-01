@@ -1,13 +1,13 @@
 {
   "schema_version": "v1",
-  "source_hash": "blake3:a4ef1f9fc799b1ec2563ca3ab7824334703349d6be242d8504cf99b7f2b906ed",
+  "source_hash": "blake3:ac0c315a8cb5dfab9aa6cb2082b5831709fbb499aba7b42633e31d06e9ccd2cc",
   "outputs": {
     ".hermes/package/pyproject.toml": {
-      "content_hash": "blake3:faee67967604a7795f28e3790cd028683da4a78fa57f3b9631364a307371ef21",
+      "content_hash": "blake3:42b116ac4d25aa7845e79ec9bd291fd4c9e681cbbaada4a77d9abd770c7feef5",
       "mode": "0644"
     },
     ".hermes/package/src/basemind_hermes_plugin/__init__.py": {
-      "content_hash": "blake3:99259fc946a1857ff08803e610fd37292bd4b393b286fcba2ce1e7460ae4bba2",
+      "content_hash": "blake3:d1077bc39c56d223469fd92a623b40d04d5730396d641d5ec2a13454aca49fda",
       "mode": "0644"
     },
     ".hermes/package/src/basemind_hermes_plugin/commands/bm-doctor.md": {
@@ -39,7 +39,7 @@
       "mode": "0644"
     },
     ".hermes/package/src/basemind_hermes_plugin/plugin.yaml": {
-      "content_hash": "blake3:0672907bccc4a7bdf211844cab8339d4d31470f2bcaf68e99c5a0a08f0ec0a57",
+      "content_hash": "blake3:9c9c0bbaf0e30fff2ebabb2d0db4beec091de2e41888cf3d1adb483dcc70d7a0",
       "mode": "0644"
     },
     ".hermes/package/src/basemind_hermes_plugin/skills/basemind-cli/SKILL.md": {
@@ -123,7 +123,7 @@
       "mode": "0644"
     },
     ".hermes/plugins/basemind/__init__.py": {
-      "content_hash": "blake3:99259fc946a1857ff08803e610fd37292bd4b393b286fcba2ce1e7460ae4bba2",
+      "content_hash": "blake3:d1077bc39c56d223469fd92a623b40d04d5730396d641d5ec2a13454aca49fda",
       "mode": "0644"
     },
     ".hermes/plugins/basemind/commands/bm-doctor.md": {
@@ -155,7 +155,7 @@
       "mode": "0644"
     },
     ".hermes/plugins/basemind/plugin.yaml": {
-      "content_hash": "blake3:0672907bccc4a7bdf211844cab8339d4d31470f2bcaf68e99c5a0a08f0ec0a57",
+      "content_hash": "blake3:9c9c0bbaf0e30fff2ebabb2d0db4beec091de2e41888cf3d1adb483dcc70d7a0",
       "mode": "0644"
     },
     ".hermes/plugins/basemind/skills/basemind-cli/SKILL.md": {
