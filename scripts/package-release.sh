@@ -100,6 +100,8 @@ linux)
   ;;
 
 macos)
+  # shellcheck source=scripts/macos/otool-dependencies.sh
+  source scripts/macos/otool-dependencies.sh
   echo "Gathering macOS dynamic dependencies (otool transitive closure)..."
   copied_bases=()
   copied_olds=()
@@ -160,7 +162,7 @@ macos)
   while [ ${#QUEUE[@]} -gt 0 ]; do
     cur="${QUEUE[0]}"
     QUEUE=("${QUEUE[@]:1}")
-    otool -L "$cur" 2>/dev/null | tail -n +2 | while read -r dep _; do echo "$dep"; done >/tmp/_otool_$$ || true
+    macos_otool_dependencies "$cur" >"/tmp/_otool_$$"
     while IFS= read -r dep; do
       [ -n "$dep" ] || continue
       case "$dep" in
@@ -170,19 +172,19 @@ macos)
       case "$dep" in
       @rpath/* | @loader_path/* | @executable_path/*)
         resolved_dep="$(resolve_macos_dep "$cur" "$dep")" || {
-          echo "Unresolved macOS dynamic dependency: $dep (referenced by $cur)" >&2
+          echo "Unable to resolve macOS dependency '$dep' required by '$cur'" >&2
           exit 1
         }
         ;;
       esac
       [ -f "$resolved_dep" ] || {
-        echo "Missing macOS dynamic dependency: $dep resolved to $resolved_dep (referenced by $cur)" >&2
+        echo "macOS dependency '$dep' required by '$cur' is missing at '$resolved_dep'" >&2
         exit 1
       }
       base=$(basename "$resolved_dep")
       was_copied "$base" && continue
-      cp -L "$resolved_dep" "$STAGING_DIR/lib/$base" || {
-        echo "Failed to bundle macOS dynamic dependency: $dep from $resolved_dep" >&2
+      cp -L "$resolved_dep" "$STAGING_DIR/lib/$base" 2>/dev/null || {
+        echo "Failed to copy macOS dependency '$resolved_dep' required by '$cur'" >&2
         exit 1
       }
       chmod u+w "$STAGING_DIR/lib/$base" 2>/dev/null || true

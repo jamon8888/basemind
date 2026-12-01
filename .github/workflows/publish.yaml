@@ -982,6 +982,10 @@ jobs:
             bash .github/scripts/release-asset.sh download "$id" "$archive" "$archive"
           done
 
+      - name: Check macOS dependency-name parsing
+        shell: bash
+        run: bash tests/macos_otool_dependencies_smoke.sh
+
       - name: Build the pinned universal ONNX Runtime dylib
         # Exact macOS worker interface. ort-universal.sh verifies the two pinned
         # PyPI macOS 13 wheels (arm64 sha256 6f91d2c9b0965e86827a5ba01531d5b669770b01775b23199565d6c1f136616c,

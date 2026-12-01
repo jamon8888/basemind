@@ -405,6 +405,12 @@ fn installers_are_verified_before_promotion() {
 
 #[test]
 fn macos_packaging_resolves_rpath_dependencies() {
+    let workflow = workflow();
+    let mac_job = job_block(&workflow, "build-macos-installers");
+    assert!(
+        mac_job.contains("tests/macos_otool_dependencies_smoke.sh"),
+        "the macOS release job must run the indented otool dependency regression check"
+    );
     let packager =
         std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("scripts/package-release.sh"))
             .expect("read scripts/package-release.sh");
@@ -417,10 +423,9 @@ fn macos_packaging_resolves_rpath_dependencies() {
         "macOS packaging must search the dependency setup action's runtime paths"
     );
     assert!(
-        packager.contains("Unresolved macOS dynamic dependency")
-            && packager.contains("Missing macOS dynamic dependency")
-            && packager.contains("Failed to bundle macOS dynamic dependency"),
-        "macOS packaging must fail instead of emitting archives with missing dylibs"
+        packager.contains("macos_otool_dependencies")
+            && packager.contains("Unable to resolve macOS dependency"),
+        "macOS packaging must normalize otool names and fail closed on unresolved dependencies"
     );
 }
 
