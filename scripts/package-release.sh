@@ -169,13 +169,22 @@ macos)
       resolved_dep="$dep"
       case "$dep" in
       @rpath/* | @loader_path/* | @executable_path/*)
-        resolved_dep="$(resolve_macos_dep "$cur" "$dep")" || continue
+        resolved_dep="$(resolve_macos_dep "$cur" "$dep")" || {
+          echo "Unresolved macOS dynamic dependency: $dep (referenced by $cur)" >&2
+          exit 1
+        }
         ;;
       esac
-      [ -f "$resolved_dep" ] || continue
+      [ -f "$resolved_dep" ] || {
+        echo "Missing macOS dynamic dependency: $dep resolved to $resolved_dep (referenced by $cur)" >&2
+        exit 1
+      }
       base=$(basename "$resolved_dep")
       was_copied "$base" && continue
-      cp -L "$resolved_dep" "$STAGING_DIR/lib/$base" 2>/dev/null || continue
+      cp -L "$resolved_dep" "$STAGING_DIR/lib/$base" || {
+        echo "Failed to bundle macOS dynamic dependency: $dep from $resolved_dep" >&2
+        exit 1
+      }
       chmod u+w "$STAGING_DIR/lib/$base" 2>/dev/null || true
       copied_bases+=("$base")
       copied_olds+=("$dep")

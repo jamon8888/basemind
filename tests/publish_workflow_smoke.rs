@@ -416,6 +416,12 @@ fn macos_packaging_resolves_rpath_dependencies() {
         packager.contains("DYLD_LIBRARY_PATH"),
         "macOS packaging must search the dependency setup action's runtime paths"
     );
+    assert!(
+        packager.contains("Unresolved macOS dynamic dependency")
+            && packager.contains("Missing macOS dynamic dependency")
+            && packager.contains("Failed to bundle macOS dynamic dependency"),
+        "macOS packaging must fail instead of emitting archives with missing dylibs"
+    );
 }
 
 /// The universal dylib comes from the pinned PyPI macOS 13 wheels whose SHA-256s
