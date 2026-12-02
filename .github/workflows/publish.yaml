@@ -435,18 +435,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - triple: aarch64-apple-darwin
-            os: macos-latest
-          # Reduced focus archives ship as separate assets but are now REQUIRED:
-          # fail-closed promotion waits on every leg of this matrix.
-          - triple: aarch64-apple-darwin
-            os: macos-latest
-            features: hacienda
-            variant: hacienda
-          - triple: aarch64-apple-darwin
-            os: macos-latest
-            features: hacienda-legal
-            variant: hacienda-legal
           - triple: x86_64-apple-darwin
             os: macos-15-intel
             features: full,ort-dynamic
@@ -600,6 +588,74 @@ jobs:
 
           bash .github/scripts/release-asset.sh upload \
             "${{ needs.create_release.outputs.release_id }}" "$archive" "$content_type"
+
+  build-macos-silicon-binaries:
+    name: Build macOS Silicon binaries
+    needs: [meta, create_release]
+    if: needs.meta.outputs.release_assets_exist != 'true'
+    # Keep all three Silicon profiles on one runner. Three independent
+    # macos-latest jobs can leave one matrix leg queued for hours when the
+    # hosted ARM runner pool is saturated, blocking every installer job.
+    runs-on: macos-latest
+    timeout-minutes: 300
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '13.4'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.tag || '' }}
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Install system dependencies
+        uses: ./.github/actions/install-system-deps
+
+      - name: Setup cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: aarch64-apple-darwin-all-profiles
+
+      - name: Discard incomplete xberg Tesseract source cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cache_root="target/aarch64-apple-darwin/xberg-tesseract-cache"
+          for source in leptonica tesseract; do
+            source_root="$cache_root/third_party/$source"
+            if [ -d "$source_root" ] && [ ! -f "$source_root/CMakeLists.txt" ]; then
+              echo "Removing incomplete xberg Tesseract cache: $cache_root"
+              rm -rf "$cache_root"
+              break
+            fi
+          done
+
+      - name: Build and upload all Silicon profiles
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          id="${{ needs.create_release.outputs.release_id }}"
+          bash .github/scripts/release-asset.sh resolve \
+            "${{ needs.meta.outputs.tag }}" true "$id" >/dev/null
+
+          # One runner builds all required profiles, eliminating the third
+          # macOS Silicon matrix leg that previously expired in the queue.
+          for spec in 'full|full|' 'hacienda|hacienda|hacienda' 'hacienda-legal|hacienda-legal|hacienda-legal'; do
+            IFS='|' read -r label features variant_arg <<< "$spec"
+            cargo build --release --features "$features" --bin basemind \
+              --target aarch64-apple-darwin
+            ./scripts/package-release.sh aarch64-apple-darwin "$variant_arg"
+            archive="basemind-${variant_arg:+$variant_arg-}aarch64-apple-darwin.tar.gz"
+            test -s "$archive"
+            bash .github/scripts/release-asset.sh upload \
+              "$id" "$archive" application/gzip
+          done
 
   build-linux-binaries:
     name: Build Linux binaries / ${{ matrix.triple }}
@@ -951,7 +1007,7 @@ jobs:
     # One tag, one release record. package.sh --variant all builds the arm64 and
     # Universal DMGs for BOTH profiles from the archives uploaded by the matrix,
     # so the payload is byte-for-byte the shipped bits.
-    needs: [meta, create_release, build-binaries]
+    needs: [meta, create_release, build-binaries, build-macos-silicon-binaries]
     if: needs.meta.outputs.release_assets_exist != 'true'
     # Apple Silicon runner: the arm64 DMGs can be installed and launched here.
     # The x86_64 slice is declared minos=15.0 and is exercised on Intel macOS 15
@@ -1105,6 +1161,7 @@ jobs:
         meta,
         create_release,
         build-binaries,
+        build-macos-silicon-binaries,
         build-linux-binaries,
         build-windows-installers,
         build-macos-installers,

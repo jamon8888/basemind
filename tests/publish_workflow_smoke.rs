@@ -102,6 +102,7 @@ fn github_only_skips_every_registry_and_nothing_else() {
     for job in [
         "create_release",
         "build-binaries",
+        "build-macos-silicon-binaries",
         "build-linux-binaries",
         "build-windows-installers",
         "build-macos-installers",
@@ -254,6 +255,24 @@ fn every_feature_variant_is_a_required_matrix_leg() {
             .any(|line| line.trim_start().starts_with("continue-on-error:")),
         "no required artifact job may set continue-on-error: any failing combination \
          must block promotion and every registry publish"
+    );
+}
+
+#[test]
+fn macos_silicon_variants_share_one_runner() {
+    let workflow = workflow();
+    let silicon = job_block(&workflow, "build-macos-silicon-binaries");
+    assert!(
+        silicon.contains("runs-on: macos-latest")
+            && silicon.contains("aarch64-apple-darwin")
+            && silicon.contains("hacienda-legal")
+            && silicon.contains("hacienda"),
+        "all macOS Silicon release variants must run in one job so one queued runner cannot strand the release"
+    );
+    let binaries = job_block(&workflow, "build-binaries");
+    assert!(
+        !binaries.contains("triple: aarch64-apple-darwin"),
+        "the general binary matrix must not enqueue duplicate macOS Silicon jobs"
     );
 }
 
