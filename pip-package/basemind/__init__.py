@@ -2,4 +2,4 @@
 basemind: Code-map MCP server + scanner — content-addressed, Fjall-backed inverted index over tree-sitter outlines.
 """
 
-__version__ = "0.40.1rc10"
+__version__ = "0.40.1rc11"

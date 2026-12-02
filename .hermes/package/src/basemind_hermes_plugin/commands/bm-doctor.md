@@ -6,7 +6,7 @@ name: bm-doctor
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
 Content-Hash: blake3:88406afe89ac9298a0c591b114e9b32e7177c787382c0101abe6d13287ef23ae
-Source-Hash: blake3:ad8996273fd5bbae804172f25381f9fd882f568a0c200f096a9bb34151891cd5
+Source-Hash: blake3:190a89c888f589022a1a230552652fd020aa30ebb4a11841d1de3254c8992fc4
 Schema-Version: v1
 -->
 
