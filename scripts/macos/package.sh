@@ -214,7 +214,7 @@ for v in full hacienda-legal; do
   extract_archive "$arm_archive" "$arm_dir"
   extract_archive "$intel_archive" "$intel_dir"
 
-  add_meta "$arm_dir" "$arm_dmg" "arm64 / macOS 13+"
+  add_meta "$arm_dir" "$arm_dmg" "arm64 / macOS 15+"
   add_meta "$intel_dir" "staging only" "Intel slice / macOS 15+"
 
   printf '==> %s\n' "$arm_dmg"

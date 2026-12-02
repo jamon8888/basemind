@@ -263,10 +263,11 @@ fn macos_silicon_variants_share_one_runner() {
     let workflow = workflow();
     let silicon = job_block(&workflow, "build-macos-silicon-binaries");
     assert!(
-        silicon.contains("runs-on: macos-latest")
+        silicon.contains("runs-on: macos-15")
             && silicon.contains("aarch64-apple-darwin")
             && silicon.contains("hacienda-legal")
-            && silicon.contains("hacienda"),
+            && silicon.contains("hacienda")
+            && silicon.contains("MACOSX_DEPLOYMENT_TARGET: '15.0'"),
         "all macOS Silicon release variants must run in one job so one queued runner cannot strand the release"
     );
     let binaries = job_block(&workflow, "build-binaries");
@@ -453,15 +454,15 @@ fn macos_packaging_resolves_rpath_dependencies() {
     );
 }
 
-/// The universal dylib comes from the pinned PyPI macOS 13 wheels whose SHA-256s
+/// The universal dylib comes from the pinned PyPI macOS wheels whose SHA-256s
 /// the macOS worker reported; no repo-variable dylib path and no min-macos
 /// override may weaken the official Intel minimum of macOS 15.
 #[test]
 fn macos_uses_pinned_ort_and_official_intel_minimum() {
     let workflow = workflow();
     assert!(
-        workflow.contains("matrix.triple == 'x86_64-apple-darwin' && '15.0' || '13.4'"),
-        "Intel release binaries must be built with the macOS 15 deployment target"
+        workflow.contains("MACOSX_DEPLOYMENT_TARGET: '15.0'"),
+        "macOS release binaries must be built with the macOS 15 deployment target"
     );
     assert!(
         !workflow.contains("--min-macos"),

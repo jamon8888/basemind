@@ -111,9 +111,10 @@ fn inno_script_installs_cli_mcp_only_per_user() {
     assert!(iss.contains("RegWriteStringValue"));
     assert!(iss.contains("CurStepChanged"));
     assert!(iss.contains("CurUninstallStepChanged"));
-    assert!(iss.contains("BM_HWND_BROADCAST = LongWord($ffff);"));
-    assert!(iss.contains("BM_WM_SETTINGCHANGE = LongWord($001A);"));
-    assert!(iss.contains("BM_SMTO_ABORTIFHUNG = LongWord($0002);"));
+    assert!(iss.contains("BM_HWND_BROADCAST = $FFFF;"));
+    assert!(iss.contains("BM_WM_SETTINGCHANGE = $001A;"));
+    assert!(iss.contains("BM_SMTO_ABORTIFHUNG = $0002;"));
+    assert!(!iss.contains("LongWord("), "use Inno Setup-compatible constants");
     assert!(iss.contains("SendMessageTimeout(BM_HWND_BROADCAST, BM_WM_SETTINGCHANGE,"));
     assert!(
         !iss.lines().any(|line| {

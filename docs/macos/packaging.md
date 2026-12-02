@@ -43,9 +43,9 @@ versioned directory. Nothing is downloaded at install time.
 
 | Profile | Target | Features | `MACOSX_DEPLOYMENT_TARGET` |
 | --- | --- | --- | --- |
-| `full` | `aarch64-apple-darwin` | `full` | `13.0` |
+| `full` | `aarch64-apple-darwin` | `full` | `15.0` |
 | `full` | `x86_64-apple-darwin` | `full,ort-dynamic` | `15.0` |
-| `hacienda-legal` | `aarch64-apple-darwin` | `hacienda-legal` | `13.0` |
+| `hacienda-legal` | `aarch64-apple-darwin` | `hacienda-legal` | `15.0` |
 | `hacienda-legal` | `x86_64-apple-darwin` | `hacienda-legal,ort-dynamic` | `15.0` |
 
 Intel uses `ort-dynamic`: there is no static x86_64 ONNX Runtime for macOS, so
@@ -53,10 +53,10 @@ Intel uses `ort-dynamic`: there is no static x86_64 ONNX Runtime for macOS, so
 next to the executable and `ort/load-dynamic` dlopens it at runtime. The arm64
 leg links ONNX Runtime statically.
 
-**Intel support starts at macOS 15.** The x86_64 slice is always compiled with
-`MACOSX_DEPLOYMENT_TARGET=15.0`, even on a host that runs an older macOS, so the
-binary's `LC_BUILD_VERSION` declares `minos=15.0`. The arm64 slice stays at
-`13.0`; the effective arm64 floor is the highest bundled dylib minos.
+**Release support starts at macOS 15.** Both slices are compiled with
+`MACOSX_DEPLOYMENT_TARGET=15.0`, even on a host that runs an older macOS. The
+workflow is pinned to macOS 15 so Homebrew dependencies cannot silently raise
+their minimum OS above the binary's declared floor.
 
 ## Architecture and minimum-OS validation
 
@@ -66,11 +66,8 @@ binary's `LC_BUILD_VERSION` declares `minos=15.0`. The arm64 slice stays at
   universal DMGs contain exactly `arm64` and `x86_64`;
 - `LC_BUILD_VERSION` / `LC_VERSION_MIN_MACOSX` minos via `otool -l -arch`:
   - the x86_64 `basemind` binary must declare exactly `15.0`;
-  - the arm64 `basemind` binary must declare `<= 13.0` (built with
-    `MACOSX_DEPLOYMENT_TARGET=13.0`); the bundle-wide arm64 ceiling is 13.4 so
-    the pinned ORT dylib (minos 13.4) is accepted;
-  - every bundled native library must declare `<= 15.0` (x86_64) and
-    `<= 13.4` (arm64) on whichever slices it carries.
+  - the arm64 and x86_64 `basemind` binaries must declare exactly `15.0`;
+  - every bundled native library must declare `<= 15.0` on whichever slices it carries.
 
 The universal merge `lipo -create`s files present in both staging trees.
 `libonnxruntime.dylib` exists only on the Intel side (the arm64 slice has ORT
@@ -207,7 +204,7 @@ the local runner and for the notarization limits described below.
 - A DMG smoke test that executes the x86_64 slice cannot run on macOS 14; the
   Intel binary declares 15.0 and must be exercised on macOS 15+. The universal
   DMG's arm64 slice can be smoke-tested on any supported Apple-silicon host on
-  macOS 13+. `tests/macos_dmg_smoke.sh` therefore always mounts and statically
+  macOS 15+. `tests/macos_dmg_smoke.sh` therefore always mounts and statically
   validates the DMG, and skips only the executable checks with a printed reason
   when the host cannot launch that slice (`BASEMIND_VERSION` /
   `BASEMIND_SKIP_VERSION_CHECK` let the installer be exercised statically).

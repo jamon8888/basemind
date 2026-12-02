@@ -2,16 +2,16 @@
 # Build the four thin macOS binaries consumed by scripts/macos/package.sh.
 #
 # Feature / deployment-target matrix:
-#   full            arm64   -> features=full,                     MACOSX_DEPLOYMENT_TARGET=13.0
+#   full            arm64   -> features=full,                     MACOSX_DEPLOYMENT_TARGET=15.0
 #   full            x86_64  -> features=full,ort-dynamic,         MACOSX_DEPLOYMENT_TARGET=15.0
-#   hacienda-legal  arm64   -> features=hacienda-legal,           MACOSX_DEPLOYMENT_TARGET=13.0
+#   hacienda-legal  arm64   -> features=hacienda-legal,           MACOSX_DEPLOYMENT_TARGET=15.0
 #   hacienda-legal  x86_64  -> features=hacienda-legal,ort-dynamic, MACOSX_DEPLOYMENT_TARGET=15.0
 #
 # The Intel legs use ort-dynamic because Microsoft stopped publishing a static
 # x86_64 ONNX Runtime for macOS; package-release.sh vendors the last pinned
 # x86_64 dylib next to the binary. Intel support starts at macOS 15 (the same
 # runner the release workflow uses), so x86_64 is compiled with minos=15.0 even
-# when the local host runs an older macOS. The arm64 legs target macOS 13+.
+# when the local host runs an older macOS. Both release architectures target macOS 15+.
 #
 # Usage: scripts/macos/build.sh [--variant full|hacienda-legal|all] [--skip-fetch]
 set -euo pipefail
@@ -77,11 +77,11 @@ build_one() {
 for v in "${variants[@]}"; do
   case "$v" in
   full)
-    build_one "$v" aarch64-apple-darwin "full" "13.0"
+    build_one "$v" aarch64-apple-darwin "full" "15.0"
     build_one "$v" x86_64-apple-darwin "full,ort-dynamic" "15.0"
     ;;
   hacienda-legal)
-    build_one "$v" aarch64-apple-darwin "hacienda-legal" "13.0"
+    build_one "$v" aarch64-apple-darwin "hacienda-legal" "15.0"
     build_one "$v" x86_64-apple-darwin "hacienda-legal,ort-dynamic" "15.0"
     ;;
   esac

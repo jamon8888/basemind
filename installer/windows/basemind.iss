@@ -99,9 +99,9 @@ Source: "{#SourceDir}\basemind.toml"; DestDir: "{userappdata}\Basemind\{#Profile
   and broadcast WM_SETTINGCHANGE so new shells pick it up without a logoff. }
 
 const
-  BM_HWND_BROADCAST = LongWord($ffff);
-  BM_WM_SETTINGCHANGE = LongWord($001A);
-  BM_SMTO_ABORTIFHUNG = LongWord($0002);
+  BM_HWND_BROADCAST = $FFFF;
+  BM_WM_SETTINGCHANGE = $001A;
+  BM_SMTO_ABORTIFHUNG = $0002;
   EnvironmentKey = 'Environment';
   PathValueName = 'Path';
 

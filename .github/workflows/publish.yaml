@@ -466,16 +466,10 @@ jobs:
     # and blocks every registry publish. No `continue-on-error` here — a partial
     # archive set must never be checksummed or promoted.
     env:
-      # The ONNX Runtime artifact ort-sys ships for aarch64-apple-darwin is compiled against
-      # a macOS 13.4 deployment target — every object in it is stamped 13.4 — and its CoreML
-      # code references `___isPlatformVersionAtLeast`, which the linker cannot resolve when we
-      # link for anything older. rustc defaults to 11.0 on aarch64-apple-darwin, and cc and
-      # cmake default to the runner's own macOS, so without this the link dies with:
-      #   Undefined symbols for architecture arm64: "___isPlatformVersionAtLeast"
-      # Matching the artifact's target is the only value that links. ARM64 uses the pinned
-      # ONNX Runtime's 13.4 floor; Intel binaries target macOS 15.0 because the universal
-      # DMG's x86_64 executable is verified against that exact minimum on macos-15-intel.
-      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.triple == 'x86_64-apple-darwin' && '15.0' || '13.4' }}
+      # All macOS release binaries target the pinned macOS 15 toolchain. Keeping the
+      # deployment target aligned with the runner prevents Homebrew native dependencies
+      # from being stamped with a newer SDK than the binary that loads them.
+      MACOSX_DEPLOYMENT_TARGET: '15.0'
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -593,13 +587,13 @@ jobs:
     name: Build macOS Silicon binaries
     needs: [meta, create_release]
     if: needs.meta.outputs.release_assets_exist != 'true'
-    # Keep all three Silicon profiles on one runner. Three independent
-    # macos-latest jobs can leave one matrix leg queued for hours when the
-    # hosted ARM runner pool is saturated, blocking every installer job.
-    runs-on: macos-latest
+    # Keep all three Silicon profiles on one pinned macOS 15 runner.
+    # Pin the host as well as the deployment target. macos-latest moved to macOS 26,
+    # whose Homebrew dylibs were stamped minos=26.0 and made the package unverifiable.
+    runs-on: macos-15
     timeout-minutes: 300
     env:
-      MACOSX_DEPLOYMENT_TARGET: '13.4'
+      MACOSX_DEPLOYMENT_TARGET: '15.0'
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -1012,7 +1006,7 @@ jobs:
     # Apple Silicon runner: the arm64 DMGs can be installed and launched here.
     # The x86_64 slice is declared minos=15.0 and is exercised on Intel macOS 15
     # by verify-macos-installers-intel below.
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6

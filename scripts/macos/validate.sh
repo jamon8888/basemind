@@ -4,8 +4,8 @@
 # declared by LC_BUILD_VERSION / LC_VERSION_MIN_MACOSX.
 #
 # The rules encode the release contract:
-#   - the arm64 slice must run on macOS 13+ (the bundled onnxruntime dylib
-#     declares minos 13.4), so a slice's minos is <= ARM_MAX (13.4);
+#   - the arm64 release is built on pinned macOS 15, so a slice's minos is
+#     <= ARM_MAX (15.0); the pinned ONNX Runtime remains lower than that;
 #   - the x86_64 slice is only offered from macOS 15, so the Intel *binary*
 #     declares exactly INTEL_MINOS (15.0). Vendored native libraries may
 #     declare an older minos (a lower requirement still runs on 15) but never
@@ -15,7 +15,7 @@
 #   validate.sh arch <file> <arm64|x86_64|arm64,x86_64>
 #   validate.sh minos <file> <arch> <le|eq|ge> <version>
 #   validate.sh bundle <root-dir> <arm64|x86_64|universal> \
-#       [--intel-minos 15.0] [--arm-max 13.4]
+#       [--intel-minos 15.0] [--arm-max 15.0]
 set -euo pipefail
 
 die() {
@@ -103,7 +103,7 @@ cmd_bundle() {
   [ "$#" -ge 2 ] || usage
   local root="$1" mode="$2"
   shift 2
-  local intel_minos="15.0" arm_max="13.4"
+  local intel_minos="15.0" arm_max="15.0"
   while [ "$#" -gt 0 ]; do
     case "$1" in
     --intel-minos)
