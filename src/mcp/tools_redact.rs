@@ -970,6 +970,7 @@ fn add_ner_coverage_fields(payload: &mut serde_json::Value, run: &NerRun) {
     }
 }
 
+#[cfg(feature = "ner-candle")]
 fn mark_ner_truncated(run: &mut NerRun, reason: &'static str, covered_end: usize) {
     run.cut_off = Some(run.cut_off.map_or(covered_end, |cut_off| cut_off.min(covered_end)));
     if !run.truncation_reasons.contains(&reason) {
@@ -977,6 +978,7 @@ fn mark_ner_truncated(run: &mut NerRun, reason: &'static str, covered_end: usize
     }
 }
 
+#[cfg(any(test, feature = "ner-candle"))]
 fn projected_ner_duration_secs(
     setup_elapsed: std::time::Duration,
     inference_elapsed: std::time::Duration,

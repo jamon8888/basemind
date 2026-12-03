@@ -1168,7 +1168,8 @@ jobs:
         verify-macos-installers-intel,
       ]
     if: >-
-      always() && needs.meta.result == 'success' && needs.create_release.result == 'success' &&
+      always() && needs.meta.result == 'success' &&
+      (needs.create_release.result == 'success' || needs.create_release.result == 'skipped') &&
       needs.build-binaries.result == 'success' && needs.build-macos-silicon-binaries.result == 'success' &&
       needs.build-linux-binaries.result == 'success' &&
       (vars.BASEMIND_INSTALLERS_ENABLED != 'true' ||
