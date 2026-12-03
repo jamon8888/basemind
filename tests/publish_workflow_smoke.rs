@@ -267,7 +267,8 @@ fn macos_silicon_variants_share_one_runner() {
             && silicon.contains("aarch64-apple-darwin")
             && silicon.contains("hacienda-legal")
             && silicon.contains("hacienda")
-            && silicon.contains("MACOSX_DEPLOYMENT_TARGET: '15.0'"),
+            && (silicon.contains("MACOSX_DEPLOYMENT_TARGET: '15.0'")
+                || silicon.contains("MACOSX_DEPLOYMENT_TARGET: \"15.0\"")),
         "all macOS Silicon release variants must run in one job so one queued runner cannot strand the release"
     );
     let binaries = job_block(&workflow, "build-binaries");
@@ -461,7 +462,8 @@ fn macos_packaging_resolves_rpath_dependencies() {
 fn macos_uses_pinned_ort_and_official_intel_minimum() {
     let workflow = workflow();
     assert!(
-        workflow.contains("MACOSX_DEPLOYMENT_TARGET: '15.0'"),
+        workflow.contains("MACOSX_DEPLOYMENT_TARGET: '15.0'")
+            || workflow.contains("MACOSX_DEPLOYMENT_TARGET: \"15.0\""),
         "macOS release binaries must be built with the macOS 15 deployment target"
     );
     assert!(
