@@ -6,7 +6,8 @@ use rmcp::model::{CallToolResult, ContentBlock};
 use serde_json::Value;
 
 use super::{
-    LEGAL_FR_PROFILE, RedactTextParams, redact_legal_fr::should_skip_legal_fr_v2_ner_span,
+    LEGAL_FR_PROFILE, NerRun, RedactTextParams, add_ner_coverage_fields, projected_ner_budget_exceeded,
+    redact_legal_fr::should_skip_legal_fr_v2_ner_span,
     redact_legal_fr::should_skip_legal_fr_v2_ner_span_with_categories,
     redact_legal_fr::should_skip_legal_fr_v2_ner_value,
 };
@@ -85,6 +86,60 @@ fn text_params(text: &str) -> RedactTextParams {
         ner_time_budget_secs: None,
         ocr_languages: None,
     }
+}
+
+#[test]
+fn budget_projection_truncates_with_a_custom_budget_after_three_windows() {
+    assert!(projected_ner_budget_exceeded(
+        std::time::Duration::from_secs(3),
+        100,
+        3,
+        std::time::Duration::from_secs(60),
+    ));
+    assert!(!projected_ner_budget_exceeded(
+        std::time::Duration::from_secs(1),
+        100,
+        3,
+        std::time::Duration::from_secs(60),
+    ));
+    assert!(!projected_ner_budget_exceeded(
+        std::time::Duration::from_secs(3),
+        100,
+        2,
+        std::time::Duration::from_secs(60),
+    ));
+}
+
+#[test]
+fn budget_truncation_reports_planned_and_completed_windows() {
+    let run = NerRun {
+        ran: true,
+        windows: 3,
+        planned_windows: 100,
+        truncated: true,
+        truncation_reason: Some("ner_budget_exceeded".to_string()),
+        ..Default::default()
+    };
+    let mut payload = serde_json::json!({"ner_ran": true});
+    add_ner_coverage_fields(&mut payload, &run);
+    assert_eq!(payload["ner_windows"], 3);
+    assert_eq!(payload["ner_windows_planned"], 100);
+    assert_eq!(payload["ner_truncated"], true);
+    assert_eq!(payload["ner_truncation_reason"], "ner_budget_exceeded");
+}
+
+#[tokio::test]
+async fn zero_ner_budget_is_rejected_before_model_initialization() {
+    let error = run_redact(
+        RedactTextParams {
+            ner_time_budget_secs: Some(0),
+            ..text_params("Alice Smith")
+        },
+        None,
+    )
+    .await
+    .expect_err("zero NER budgets are invalid");
+    assert!(error.message.contains("must be greater than zero"), "{}", error.message);
 }
 
 #[tokio::test]

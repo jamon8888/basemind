@@ -52,7 +52,7 @@ pub struct RedactArgs {
     #[arg(long, value_name = "PROFILE")]
     pub ner_profile: Option<String>,
 
-    /// Maximum wall-clock time for the complete NER pass (default: 600 seconds).
+    /// NER wall-clock budget in seconds (default: 600, maximum: 3600).
     #[arg(long, value_name = "SECONDS", default_value_t = 600)]
     pub ner_time_budget_secs: u64,
 

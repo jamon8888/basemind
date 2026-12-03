@@ -24,6 +24,10 @@ concurrency:
   group: publish-${{ github.event.inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
+env:
+  # Set this repository variable to `true` to restore Windows setup.exe and macOS DMG builds.
+  BASEMIND_INSTALLERS_ENABLED: ${{ vars.BASEMIND_INSTALLERS_ENABLED }}
+
 permissions:
   contents: write
   id-token: write
@@ -290,8 +294,8 @@ jobs:
           # a rerun (the v0.10.0 / release-window failure class).
           #
           # Fail-closed release contract (see docs/agents/release.md "Release gates"):
-          # every archive the matrix produces, the two Windows x64 setup.exe installers,
-          # the four macOS DMG installers (arm64 + Universal, both profiles), and the
+          # every archive the matrix produces and, when enabled, the Windows setup.exe and
+          # macOS DMG installers, plus the
           # checksums file that covers all of them. A missing entry means "incomplete",
           # which re-runs every builder rather than promoting a partial release. The asset
           # names are the stable names defined by the platform installer specs.
@@ -314,16 +318,18 @@ jobs:
             "basemind-hacienda-aarch64-apple-darwin.tar.gz"
             "basemind-hacienda-x86_64-apple-darwin.tar.gz"
             "basemind-hacienda-x86_64-pc-windows-msvc.zip"
-            # Windows x64 installers (Inno Setup setup.exe)
-            "basemind-x86_64-pc-windows-msvc-setup.exe"
-            "basemind-hacienda-legal-x86_64-pc-windows-msvc-setup.exe"
-            # macOS installers (DMG, arm64 + Universal / Intel macOS 15+)
-            "basemind-aarch64-apple-darwin.dmg"
-            "basemind-hacienda-legal-aarch64-apple-darwin.dmg"
-            "basemind-universal-apple-darwin.dmg"
-            "basemind-hacienda-legal-universal-apple-darwin.dmg"
             "basemind_${version}_checksums.txt"
           )
+          if [ "$BASEMIND_INSTALLERS_ENABLED" = "true" ]; then
+            required+=(
+              "basemind-x86_64-pc-windows-msvc-setup.exe"
+              "basemind-hacienda-legal-x86_64-pc-windows-msvc-setup.exe"
+              "basemind-aarch64-apple-darwin.dmg"
+              "basemind-hacienda-legal-aarch64-apple-darwin.dmg"
+              "basemind-universal-apple-darwin.dmg"
+              "basemind-hacienda-legal-universal-apple-darwin.dmg"
+            )
+          fi
 
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release view "$tag" --json assets -q '.assets[].name' > /tmp/have_assets.txt || true
@@ -914,7 +920,7 @@ jobs:
     # the archive matrix fills. They are built from the uploaded .zip assets so the
     # installer payload is byte-for-byte the shipped archive.
     needs: [meta, create_release, build-binaries]
-    if: needs.meta.outputs.release_assets_exist != 'true'
+    if: needs.meta.outputs.release_assets_exist != 'true' && vars.BASEMIND_INSTALLERS_ENABLED == 'true'
     runs-on: windows-2022
     steps:
       - name: Checkout
@@ -1002,7 +1008,7 @@ jobs:
     # Universal DMGs for BOTH profiles from the archives uploaded by the matrix,
     # so the payload is byte-for-byte the shipped bits.
     needs: [meta, create_release, build-binaries, build-macos-silicon-binaries]
-    if: needs.meta.outputs.release_assets_exist != 'true'
+    if: needs.meta.outputs.release_assets_exist != 'true' && vars.BASEMIND_INSTALLERS_ENABLED == 'true'
     # Apple Silicon runner: the arm64 DMGs can be installed and launched here.
     # The x86_64 slice is declared minos=15.0 and is exercised on Intel macOS 15
     # by verify-macos-installers-intel below.
@@ -1103,7 +1109,7 @@ jobs:
     # macOS 15+ runner can install and launch it, so this leg fails closed if
     # that execution check cannot pass — blocking finalize_release and all
     # registries just like any failed build leg.
-    if: needs.meta.outputs.release_assets_exist != 'true'
+    if: needs.meta.outputs.release_assets_exist != 'true' && vars.BASEMIND_INSTALLERS_ENABLED == 'true'
     runs-on: macos-15-intel
     steps:
       - name: Checkout
@@ -1161,6 +1167,13 @@ jobs:
         build-macos-installers,
         verify-macos-installers-intel,
       ]
+    if: >-
+      always() && needs.meta.result == 'success' && needs.create_release.result == 'success' &&
+      needs.build-binaries.result == 'success' && needs.build-macos-silicon-binaries.result == 'success' &&
+      needs.build-linux-binaries.result == 'success' &&
+      (vars.BASEMIND_INSTALLERS_ENABLED != 'true' ||
+       (needs.build-windows-installers.result == 'success' && needs.build-macos-installers.result == 'success' &&
+        needs.verify-macos-installers-intel.result == 'success'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -1182,8 +1195,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # Checksums must cover every asset the release ships: all archives, all
-          # installers and the checksums file itself is generated from that complete
+          # Checksums cover all archives and, when enabled, all installers. The checksums
+          # file itself is generated from that complete
           # set. Generating it from a partial asset set is what let v0.27.0 ship
           # archives no downloader could verify.
           required=(
@@ -1202,13 +1215,17 @@ jobs:
             "basemind-hacienda-aarch64-apple-darwin.tar.gz"
             "basemind-hacienda-x86_64-apple-darwin.tar.gz"
             "basemind-hacienda-x86_64-pc-windows-msvc.zip"
-            "basemind-x86_64-pc-windows-msvc-setup.exe"
-            "basemind-hacienda-legal-x86_64-pc-windows-msvc-setup.exe"
-            "basemind-aarch64-apple-darwin.dmg"
-            "basemind-hacienda-legal-aarch64-apple-darwin.dmg"
-            "basemind-universal-apple-darwin.dmg"
-            "basemind-hacienda-legal-universal-apple-darwin.dmg"
           )
+          if [ "$BASEMIND_INSTALLERS_ENABLED" = "true" ]; then
+            required+=(
+              "basemind-x86_64-pc-windows-msvc-setup.exe"
+              "basemind-hacienda-legal-x86_64-pc-windows-msvc-setup.exe"
+              "basemind-aarch64-apple-darwin.dmg"
+              "basemind-hacienda-legal-aarch64-apple-darwin.dmg"
+              "basemind-universal-apple-darwin.dmg"
+              "basemind-hacienda-legal-universal-apple-darwin.dmg"
+            )
+          fi
           gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets?per_page=100" \
             -q '.[].name' >/tmp/release_assets.txt
           missing=0
@@ -1233,7 +1250,11 @@ jobs:
             bash .github/scripts/release-asset.sh download "$release_id" "$name" "$name"
           done < <(grep -E '^basemind-.+\.(tar\.gz|zip|exe|dmg)$' /tmp/release_assets.txt)
 
-          sha256sum basemind-*.tar.gz basemind-*.zip basemind-*.exe basemind-*.dmg \
+          assets=(basemind-*.tar.gz basemind-*.zip)
+          if [ "$BASEMIND_INSTALLERS_ENABLED" = "true" ]; then
+            assets+=(basemind-*.exe basemind-*.dmg)
+          fi
+          sha256sum "${assets[@]}" \
             | sort >"basemind_${{ needs.meta.outputs.version }}_checksums.txt"
           cat "basemind_${{ needs.meta.outputs.version }}_checksums.txt"
 
@@ -1269,9 +1290,10 @@ jobs:
       (needs.create_release.result == 'success' || needs.create_release.result == 'skipped') &&
       (needs.build-binaries.result == 'success' || needs.build-binaries.result == 'skipped') &&
       (needs.build-linux-binaries.result == 'success' || needs.build-linux-binaries.result == 'skipped') &&
-      (needs.build-windows-installers.result == 'success' || needs.build-windows-installers.result == 'skipped') &&
-      (needs.build-macos-installers.result == 'success' || needs.build-macos-installers.result == 'skipped') &&
-      (needs.verify-macos-installers-intel.result == 'success' || needs.verify-macos-installers-intel.result == 'skipped')
+      (vars.BASEMIND_INSTALLERS_ENABLED != 'true' ||
+       ((needs.build-windows-installers.result == 'success' || needs.build-windows-installers.result == 'skipped') &&
+        (needs.build-macos-installers.result == 'success' || needs.build-macos-installers.result == 'skipped') &&
+        (needs.verify-macos-installers-intel.result == 'success' || needs.verify-macos-installers-intel.result == 'skipped')))
     runs-on: ubuntu-latest
     steps:
       # The promotion step runs `.github/scripts/release-asset.sh`; without a checkout the
@@ -1296,8 +1318,7 @@ jobs:
             "$tag" false "${{ needs.create_release.outputs.release_id }}")"
 
           # The full asset set a launcher / npm install.js / pip downloader needs:
-          # every platform archive, both Windows x64 setup.exe installers, all four
-          # macOS DMG installers, plus the checksums file that covers them. v0.27.0
+          # every platform archive, optional installers, plus the checksums file. v0.27.0
           # was promoted with 3 of 5 archives and no checksums file, so every
           # downloader broke. Promotion stays a draft until the complete set exists.
           required=(
@@ -1316,14 +1337,18 @@ jobs:
             "basemind-hacienda-aarch64-apple-darwin.tar.gz"
             "basemind-hacienda-x86_64-apple-darwin.tar.gz"
             "basemind-hacienda-x86_64-pc-windows-msvc.zip"
-            "basemind-x86_64-pc-windows-msvc-setup.exe"
-            "basemind-hacienda-legal-x86_64-pc-windows-msvc-setup.exe"
-            "basemind-aarch64-apple-darwin.dmg"
-            "basemind-hacienda-legal-aarch64-apple-darwin.dmg"
-            "basemind-universal-apple-darwin.dmg"
-            "basemind-hacienda-legal-universal-apple-darwin.dmg"
             "basemind_${version}_checksums.txt"
           )
+          if [ "$BASEMIND_INSTALLERS_ENABLED" = "true" ]; then
+            required+=(
+              "basemind-x86_64-pc-windows-msvc-setup.exe"
+              "basemind-hacienda-legal-x86_64-pc-windows-msvc-setup.exe"
+              "basemind-aarch64-apple-darwin.dmg"
+              "basemind-hacienda-legal-aarch64-apple-darwin.dmg"
+              "basemind-universal-apple-darwin.dmg"
+              "basemind-hacienda-legal-universal-apple-darwin.dmg"
+            )
+          fi
 
           gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets?per_page=100" \
             -q '.[].name' >/tmp/assets.txt

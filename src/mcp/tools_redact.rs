@@ -96,7 +96,7 @@ pub struct RedactTextParams {
     /// not release text whose names, companies or places went undetected.
     #[serde(default)]
     pub require_ner: bool,
-    /// Maximum wall-clock time for the complete NER pass. Defaults to 600 seconds.
+    /// NER wall-clock budget, capped at 3600 seconds. Defaults to 600 seconds; zero is invalid.
     #[serde(default)]
     pub ner_time_budget_secs: Option<u64>,
     /// Tesseract language packs to use for OCR (ISO 639-3 codes like `"fra"`, `"eng"`).
@@ -109,7 +109,7 @@ pub struct RedactTextParams {
 impl BasemindServer {
     #[tool(
         title = "Redact text",
-        description = "Redact arbitrary text (inline `text`, or a document `file_path` extracted by xberg — PDF/Office/HTML/images via OCR). Returns redacted_text, rehydration_map (token to original), detections (category, start, end, text; start/end are UTF-8 byte offsets into the text as sent for inline text, or into the extracted text for a file_path), `nir_patterns_truncated` (true when the bounded French NIR pass hit its candidate or pattern caps before the text was fully scanned, so additional identifiers may be missing; callers must inspect it before trusting the output as complete), the resolved named/versioned `ner_profile` and `ner_ran` (false when NER did not run and only pattern redaction applied; set require_ner to fail instead). Set `ner_time_budget_secs` to override the 600-second NER wall-clock budget. When NER ran it windows internally (#71) and reports ner_windows (windows read), ner_windows_planned, ner_window_chars and ner_truncated; a truncated run reports ner_truncation_reason, including `ner_budget_exceeded` when early timing estimates exceed the budget. `require_ner` fails on truncation.",
+        description = "Redact arbitrary text (inline `text`, or a document `file_path` extracted by xberg — PDF/Office/HTML/images via OCR). Returns redacted_text, rehydration_map (token to original), detections (category, start, end, text; start/end are UTF-8 byte offsets into the text as sent for inline text, or into the extracted text for a file_path), `nir_patterns_truncated` (true when the bounded French NIR pass hit its candidate or pattern caps before the text was fully scanned, so additional identifiers may be missing; callers must inspect it before trusting the output as complete), the resolved named/versioned `ner_profile` and `ner_ran` (false when NER did not run and only pattern redaction applied; set require_ner to fail instead). Set `ner_time_budget_secs` to override the 600-second NER wall-clock budget (maximum 3600 seconds; zero is invalid). When NER runs it windows internally (#71) and reports planned and completed window counts, the largest window size and truncation status. A truncated run reports `ner_truncation_reason`, including `ner_budget_exceeded` when timing estimates exceed the budget. `require_ner` fails on truncation.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -154,6 +154,7 @@ impl BasemindServer {
 }
 
 const DEFAULT_NER_TIME_BUDGET_SECS: u64 = 10 * 60;
+const MAX_NER_TIME_BUDGET_SECS: u64 = 60 * 60;
 const MAX_BYTES: usize = 1 << 20; // 1 MiB
 /// Raw `file_path` input cap, checked before extraction. MAX_BYTES bounds only
 /// the extracted text; without this, a huge file reaches xberg's PDF/image/OCR
@@ -209,6 +210,12 @@ fn file_extraction_config(ocr_languages: &[String]) -> Result<xberg::core::confi
 /// `ocr_languages` is the call's `ocr_languages`, else the root's `[documents.ocr] languages`, used
 /// for a scanned `file_path`.
 async fn run_redact(args: RedactTextParams, ocr_languages: &[String]) -> Result<CallToolResult, McpError> {
+    if args.ner_time_budget_secs == Some(0) {
+        return Err(McpError::invalid_params(
+            "ner_time_budget_secs must be greater than zero".to_string(),
+            None,
+        ));
+    }
     let ner_profile =
         resolve_ner_profile(args.ner_profile.as_deref()).map_err(|reason| McpError::invalid_params(reason, None))?;
     let source = match args.file_path.as_deref() {
@@ -393,7 +400,9 @@ async fn run_redact(args: RedactTextParams, ocr_languages: &[String]) -> Result<
         args.ner_model_dir.as_deref(),
         &original,
         &ner_profile,
-        args.ner_time_budget_secs.unwrap_or(DEFAULT_NER_TIME_BUDGET_SECS),
+        args.ner_time_budget_secs
+            .unwrap_or(DEFAULT_NER_TIME_BUDGET_SECS)
+            .min(MAX_NER_TIME_BUDGET_SECS),
     )
     .await
     {
@@ -642,15 +651,7 @@ async fn run_redact(args: RedactTextParams, ocr_languages: &[String]) -> Result<
     // `ner_window_chars` vouches that the model read (only) those windows — with
     // `ner_truncated: false` that is the whole text. A nonexistent model keeps
     // the fields off: only `ner_ran: false` is honest about what happened.
-    if ner_run.ran {
-        payload["ner_windows"] = serde_json::json!(ner_run.windows);
-        payload["ner_window_chars"] = serde_json::json!(ner_run.window_chars);
-        payload["ner_truncated"] = serde_json::json!(ner_run.truncated);
-        payload["ner_windows_planned"] = serde_json::json!(ner_run.planned_windows);
-        if let Some(reason) = &ner_run.truncation_reason {
-            payload["ner_truncation_reason"] = serde_json::json!(reason);
-        }
-    }
+    add_ner_coverage_fields(&mut payload, &ner_run);
     // The dictionary substitutions, when any: engine redaction (a token,
     // rehydrated through `rehydration_map`) is told apart from dictionary
     // substitution (the lawyer's code name), so a dispute over what the agent
@@ -952,6 +953,30 @@ struct NerRun {
     truncation_reason: Option<String>,
 }
 
+fn add_ner_coverage_fields(payload: &mut serde_json::Value, run: &NerRun) {
+    if !run.ran && !run.truncated {
+        return;
+    }
+    payload["ner_windows"] = serde_json::json!(run.windows);
+    payload["ner_windows_planned"] = serde_json::json!(run.planned_windows);
+    payload["ner_window_chars"] = serde_json::json!(run.window_chars);
+    payload["ner_truncated"] = serde_json::json!(run.truncated);
+    if let Some(reason) = &run.truncation_reason {
+        payload["ner_truncation_reason"] = serde_json::json!(reason);
+    }
+}
+
+fn projected_ner_budget_exceeded(
+    elapsed: std::time::Duration,
+    planned_windows: usize,
+    completed_windows: usize,
+    budget: std::time::Duration,
+) -> bool {
+    completed_windows >= 3
+        && completed_windows < planned_windows
+        && elapsed.as_secs_f64() * planned_windows as f64 / completed_windows as f64 > budget.as_secs_f64()
+}
+
 /// Merge mentions across windows into the redaction-claim set: same label to
 /// its union, rival labels to the more confident winner (#71). Identity when
 /// nothing ran (no `ner-candle` build, no model): the empty list in, the empty
@@ -1012,7 +1037,8 @@ async fn run_ner_windowed(
     use std::time::{Duration, Instant};
     use xberg::text::ner::NerBackend;
     use xberg::text::ner::candle::CandleBackend;
-    let time_budget = Duration::from_secs(time_budget_secs);
+    let started = Instant::now();
+    let time_budget = Duration::from_secs(time_budget_secs.min(MAX_NER_TIME_BUDGET_SECS));
     let Some(dir) = model_dir else {
         return Err("no ner_model_dir given".to_string());
     };
@@ -1049,15 +1075,16 @@ async fn run_ner_windowed(
         "NER windows planned"
     );
     let mut run = NerRun {
-        ran: true,
-        windows: plan.windows.len(),
+        ran: false,
+        windows: 0,
         planned_windows: plan.windows.len(),
         truncated: plan.cut_off.is_some(),
         cut_off: plan.cut_off,
+        truncation_reason: plan.cut_off.map(|_| "ner_window_plan_truncated".to_string()),
         ..Default::default()
     };
-    let started = Instant::now();
     let mut read_windows = 0usize;
+    let mut last_covered_end = 0;
     for (index, window) in plan.windows.iter().enumerate() {
         if started.elapsed() >= time_budget {
             tracing::warn!(
@@ -1066,7 +1093,7 @@ async fn run_ner_windowed(
                 remaining = plan.windows.len() - index,
                 "NER window deadline reached; windows remain unrun, reporting truncation",
             );
-            run.cut_off = Some(window.start);
+            run.cut_off = Some(last_covered_end);
             run.truncation_reason = Some("ner_time_budget_reached".to_string());
             break;
         }
@@ -1078,6 +1105,7 @@ async fn run_ner_windowed(
         };
         match backend.detect(slice, &categories).await {
             Ok(entities) => {
+                run.ran = true;
                 let shifted = entities.into_iter().map(|mut entity| {
                     entity.start += window.start as u32;
                     entity.end += window.start as u32;
@@ -1092,12 +1120,24 @@ async fn run_ner_windowed(
         }
         run.window_chars = run.window_chars.max(slice.chars().count());
         read_windows += 1;
+        last_covered_end = window.end;
+        if started.elapsed() >= time_budget {
+            tracing::warn!(
+                after_windows = read_windows,
+                elapsed_s = started.elapsed().as_secs(),
+                planned_windows = plan.windows.len(),
+                "NER inference exceeded its wall-clock budget; reporting truncation",
+            );
+            run.cut_off = Some(last_covered_end);
+            run.truncation_reason = Some("ner_time_budget_reached".to_string());
+            break;
+        }
         // After three observations, estimate the full sequential pass from the
         // measured mean. Stop early when the remaining plan cannot fit.
-        if read_windows >= 3 && index + 1 < plan.windows.len() {
+        if index + 1 < plan.windows.len() {
             let elapsed = started.elapsed();
             let projected_secs = elapsed.as_secs_f64() * plan.windows.len() as f64 / read_windows as f64;
-            if projected_secs > time_budget.as_secs_f64() {
+            if projected_ner_budget_exceeded(elapsed, plan.windows.len(), read_windows, time_budget) {
                 tracing::warn!(
                     after_windows = read_windows,
                     planned_windows = plan.windows.len(),
@@ -1105,7 +1145,7 @@ async fn run_ner_windowed(
                     budget_s = time_budget_secs,
                     "NER projected duration exceeds the configured budget; reporting truncation",
                 );
-                run.cut_off = Some(window.end);
+                run.cut_off = Some(last_covered_end);
                 run.truncation_reason = Some("ner_budget_exceeded".to_string());
                 break;
             }
@@ -1114,7 +1154,7 @@ async fn run_ner_windowed(
     // `ner_windows` says how many windows were actually read, so a
     // deadline-stopped run claims fewer than were planned.
     run.windows = read_windows;
-    run.truncated = run.cut_off.is_some();
+    run.truncated = run.cut_off.is_some() || run.truncation_reason.is_some();
     Ok(run)
 }
 
