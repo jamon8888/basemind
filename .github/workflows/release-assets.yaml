@@ -382,7 +382,12 @@ jobs:
 
   checksums:
     name: Verify complete asset set and generate checksums
-    needs: [resolve-source, archives]
+    needs: [resolve-source, archives, windows-installers, macos-installers, verify-macos-installers-intel]
+    if: >-
+      always() && needs.resolve-source.result == 'success' && needs.archives.result == 'success' &&
+      (vars.BASEMIND_INSTALLERS_ENABLED != 'true' ||
+       (needs.windows-installers.result == 'success' && needs.macos-installers.result == 'success' &&
+        needs.verify-macos-installers-intel.result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
