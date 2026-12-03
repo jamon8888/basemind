@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `redact_text` NER now accepts a per-call `ner_time_budget_secs` (CLI:
+  `--ner-time-budget-secs`, default 600) and reports the planned window count
+  plus a distinct `ner_budget_exceeded` reason when timing estimates show the
+  plan will exceed that budget. Truncated NER still fails when `require_ner`
+  is set.
+
 ## [0.40.1] - 2026-11-29
 
 ### Fixed

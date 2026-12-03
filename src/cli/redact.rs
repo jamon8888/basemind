@@ -52,6 +52,10 @@ pub struct RedactArgs {
     #[arg(long, value_name = "PROFILE")]
     pub ner_profile: Option<String>,
 
+    /// Maximum wall-clock time for the complete NER pass (default: 600 seconds).
+    #[arg(long, value_name = "SECONDS", default_value_t = 600)]
+    pub ner_time_budget_secs: u64,
+
     /// Comma-separated Tesseract language packs for OCR (ISO 639-3 codes like `fra`, `eng`).
     /// Overrides the `[documents.ocr] languages` config when set. Only used when `--file`
     /// points to an image or scanned PDF.
@@ -113,6 +117,7 @@ pub async fn run(server: &BasemindServer, args: &RedactArgs, opts: &render::Emit
         pseudonyms: parse_pairs(args.pseudonyms.clone())?,
         ner_model_dir: args.ner_model_dir.clone(),
         ner_profile: args.ner_profile.clone(),
+        ner_time_budget_secs: Some(args.ner_time_budget_secs),
         require_ner: false,
         ocr_languages: if args.ocr_languages.is_empty() {
             None

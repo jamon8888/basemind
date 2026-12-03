@@ -82,6 +82,7 @@ fn text_params(text: &str) -> RedactTextParams {
         ner_model_dir: None,
         ner_profile: None,
         require_ner: false,
+        ner_time_budget_secs: None,
         ocr_languages: None,
     }
 }
