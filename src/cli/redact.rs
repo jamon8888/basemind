@@ -57,7 +57,7 @@ pub struct RedactArgs {
     #[arg(
         long,
         value_name = "SECONDS",
-        default_value_t = crate::mcp::tools_redact::DEFAULT_NER_TIME_BUDGET_SECS
+        default_value_t = crate::mcp::DEFAULT_NER_TIME_BUDGET_SECS
     )]
     pub ner_time_budget_secs: u64,
 

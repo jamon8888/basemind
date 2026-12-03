@@ -17,6 +17,7 @@ use rmcp::{schemars, tool};
 use serde::{Deserialize, Serialize};
 
 use super::BasemindServer;
+use super::DEFAULT_NER_TIME_BUDGET_SECS;
 use super::helpers::record_call;
 use super::tools_redact_timeout::{extract_file_with_deadline, file_extraction_timeout};
 use crate::config::{RedactionConfig, RedactionCustomPattern, RedactionCustomTerm, RedactionStrategy};
@@ -154,7 +155,6 @@ impl BasemindServer {
     }
 }
 
-pub(crate) const DEFAULT_NER_TIME_BUDGET_SECS: u64 = 10 * 60;
 const MAX_NER_TIME_BUDGET_SECS: u64 = 60 * 60;
 const MAX_BYTES: usize = 1 << 20; // 1 MiB
 /// Raw `file_path` input cap, checked before extraction. MAX_BYTES bounds only
@@ -401,9 +401,7 @@ async fn run_redact(args: RedactTextParams, ocr_languages: &[String]) -> Result<
         args.ner_model_dir.as_deref(),
         &original,
         &ner_profile,
-        args.ner_time_budget_secs
-            .unwrap_or(DEFAULT_NER_TIME_BUDGET_SECS)
-            .min(MAX_NER_TIME_BUDGET_SECS),
+        args.ner_time_budget_secs.unwrap_or(DEFAULT_NER_TIME_BUDGET_SECS),
     )
     .await
     {
@@ -932,11 +930,11 @@ fn is_regex_word(c: char) -> bool {
 
 /// What one `redact_text` call's NER produced.
 ///
-/// When the model did not run (`ran: false`), every field is the default: NER
-/// `window_chars` (largest window, in characters), `truncated` — true only
-/// when reading had to stop before covering the text: planning that could not
-/// pay for the rest, or the wall-clock budget — in which case the caller
-/// reports `ner_truncated: true` and `require_ner` fails the call.
+/// When the model is unavailable (`ran: false`), the coverage fields stay at
+/// their defaults. A wall-clock timeout before the first inference still keeps
+/// the planned count and reason for diagnosis, while reporting `ner_ran: false`.
+/// `truncated` is true when planning or execution leaves text uncovered, so
+/// `require_ner` fails the call.
 ///
 /// Until the merge runs, mentions are tagged with the window that found each
 /// (`None` once a merged span crosses windows): the merge needs the
@@ -955,7 +953,11 @@ struct NerRun {
 }
 
 fn add_ner_coverage_fields(payload: &mut serde_json::Value, run: &NerRun) {
-    if !run.ran {
+    let timed_out_before_inference = run
+        .truncation_reason
+        .as_deref()
+        .is_some_and(|reason| reason.split(',').any(|item| item == "ner_time_budget_reached"));
+    if !run.ran && !timed_out_before_inference {
         return;
     }
     payload["ner_windows"] = serde_json::json!(run.windows);
@@ -979,15 +981,19 @@ fn mark_ner_truncated(run: &mut NerRun, reason: &str, covered_end: usize) {
     }
 }
 
-fn projected_ner_budget_exceeded(
-    elapsed: std::time::Duration,
+fn projected_ner_duration_secs(
+    setup_elapsed: std::time::Duration,
+    inference_elapsed: std::time::Duration,
     planned_windows: usize,
     completed_windows: usize,
-    budget: std::time::Duration,
-) -> bool {
-    completed_windows >= 3
-        && completed_windows < planned_windows
-        && elapsed.as_secs_f64() * planned_windows as f64 / completed_windows as f64 > budget.as_secs_f64()
+) -> Option<f64> {
+    if completed_windows < 3 || completed_windows >= planned_windows {
+        return None;
+    }
+    Some(
+        setup_elapsed.as_secs_f64()
+            + inference_elapsed.as_secs_f64() * planned_windows as f64 / completed_windows as f64,
+    )
 }
 
 /// Merge mentions across windows into the redaction-claim set: same label to
@@ -1051,7 +1057,8 @@ async fn run_ner_windowed(
     use xberg::text::ner::NerBackend;
     use xberg::text::ner::candle::CandleBackend;
     let started = Instant::now();
-    let time_budget = Duration::from_secs(time_budget_secs.min(MAX_NER_TIME_BUDGET_SECS));
+    let time_budget_secs = time_budget_secs.min(MAX_NER_TIME_BUDGET_SECS);
+    let time_budget = Duration::from_secs(time_budget_secs);
     let Some(dir) = model_dir else {
         return Err("no ner_model_dir given".to_string());
     };
@@ -1098,6 +1105,8 @@ async fn run_ner_windowed(
     };
     let mut read_windows = 0usize;
     let mut last_covered_end = 0;
+    let setup_elapsed = started.elapsed();
+    let mut inference_elapsed = Duration::ZERO;
     for (index, window) in plan.windows.iter().enumerate() {
         if started.elapsed() >= time_budget {
             tracing::warn!(
@@ -1115,7 +1124,10 @@ async fn run_ner_windowed(
                 window.start, window.end
             ));
         };
-        match backend.detect(slice, &categories).await {
+        let inference_started = Instant::now();
+        let detection = backend.detect(slice, &categories).await;
+        inference_elapsed += inference_started.elapsed();
+        match detection {
             Ok(entities) => {
                 run.ran = true;
                 let shifted = entities.into_iter().map(|mut entity| {
@@ -1133,7 +1145,7 @@ async fn run_ner_windowed(
         run.window_chars = run.window_chars.max(slice.chars().count());
         read_windows += 1;
         last_covered_end = window.end;
-        if started.elapsed() >= time_budget {
+        if started.elapsed() >= time_budget && index + 1 < plan.windows.len() {
             tracing::warn!(
                 after_windows = read_windows,
                 elapsed_s = started.elapsed().as_secs(),
@@ -1145,10 +1157,10 @@ async fn run_ner_windowed(
         }
         // After three observations, estimate the full sequential pass from the
         // measured mean. Stop early when the remaining plan cannot fit.
-        if index + 1 < plan.windows.len() {
-            let elapsed = started.elapsed();
-            let projected_secs = elapsed.as_secs_f64() * plan.windows.len() as f64 / read_windows as f64;
-            if projected_ner_budget_exceeded(elapsed, plan.windows.len(), read_windows, time_budget) {
+        if let Some(projected_secs) =
+            projected_ner_duration_secs(setup_elapsed, inference_elapsed, plan.windows.len(), read_windows)
+        {
+            if projected_secs > time_budget.as_secs_f64() {
                 tracing::warn!(
                     after_windows = read_windows,
                     planned_windows = plan.windows.len(),

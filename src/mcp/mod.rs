@@ -8,6 +8,8 @@
 //!
 //! Transport: stdio (the canonical MCP transport). Spawn via `basemind serve`.
 
+pub(crate) const DEFAULT_NER_TIME_BUDGET_SECS: u64 = 10 * 60;
+
 pub(crate) mod admission;
 mod background;
 mod budget;

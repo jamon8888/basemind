@@ -34,7 +34,7 @@ concurrency:
 env:
   ASSET_VERSION: ${{ inputs.version || '0.39.0' }}
   # Set this repository variable to `true` to restore Windows setup.exe and macOS DMG builds.
-  BASEMIND_INSTALLERS_ENABLED: ${{ vars.BASEMIND_INSTALLERS_ENABLED }}
+  BASEMIND_INSTALLERS_ENABLED: ${{ vars.BASEMIND_INSTALLERS_ENABLED == 'true' }}
 
 jobs:
   resolve-source:
