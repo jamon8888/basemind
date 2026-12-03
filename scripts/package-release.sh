@@ -129,31 +129,46 @@ macos)
         @executable_path/*) dir="$(dirname "${BINS_IN_STAGING[0]}")/${dir#@executable_path/}" ;;
         esac
         candidate="$dir/$name"
-        [ -f "$candidate" ] && { printf '%s\n' "$candidate"; return 0; }
+        [ -f "$candidate" ] && {
+          printf '%s\n' "$candidate"
+          return 0
+        }
       done < <(otool -l "$cur" 2>/dev/null | awk '
         /cmd LC_RPATH/ { in_rpath=1; next }
         in_rpath && $1 == "path" { print $2; in_rpath=0; next }
         in_rpath && $1 == "cmd" { in_rpath=0 }
       ')
-      IFS=: read -r -a macos_runtime_dirs <<< "${DYLD_LIBRARY_PATH:-}"
+      IFS=: read -r -a macos_runtime_dirs <<<"${DYLD_LIBRARY_PATH:-}"
       for dir in "${macos_runtime_dirs[@]}"; do
         [ -n "$dir" ] || continue
         candidate="$dir/$name"
-        [ -f "$candidate" ] && { printf '%s\n' "$candidate"; return 0; }
+        [ -f "$candidate" ] && {
+          printf '%s\n' "$candidate"
+          return 0
+        }
       done
       ;;
     @loader_path/*)
       name="${dep#@loader_path/}"
       candidate="$(dirname "$cur")/$name"
-      [ -f "$candidate" ] && { printf '%s\n' "$candidate"; return 0; }
+      [ -f "$candidate" ] && {
+        printf '%s\n' "$candidate"
+        return 0
+      }
       ;;
     @executable_path/*)
       name="${dep#@executable_path/}"
       candidate="$(dirname "${BINS_IN_STAGING[0]}")/${name}"
-      [ -f "$candidate" ] && { printf '%s\n' "$candidate"; return 0; }
+      [ -f "$candidate" ] && {
+        printf '%s\n' "$candidate"
+        return 0
+      }
       ;;
     /*)
-      [ -f "$dep" ] && { printf '%s\n' "$dep"; return 0; }
+      [ -f "$dep" ] && {
+        printf '%s\n' "$dep"
+        return 0
+      }
       ;;
     esac
     return 1
