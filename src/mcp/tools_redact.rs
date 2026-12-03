@@ -8,6 +8,7 @@
 //! caller can store the map and send redacted text onward.
 
 use std::collections::HashMap;
+use std::time::Instant;
 
 use rmcp::ErrorData as McpError;
 use rmcp::handler::server::wrapper::Parameters;
