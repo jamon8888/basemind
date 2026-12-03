@@ -451,9 +451,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          shopt -s nullglob
           assets=(basemind-*.tar.gz basemind-*.zip)
           if [ "$BASEMIND_INSTALLERS_ENABLED" = "true" ]; then
             assets+=(basemind-*.exe basemind-*.dmg)
+          fi
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "::error::No release archives are available for the asset report"
+            exit 1
           fi
           sha256sum "${assets[@]}" \
             | sort >"basemind_${ASSET_VERSION}_checksums.txt"
@@ -470,15 +475,32 @@ jobs:
           } >>"$GITHUB_STEP_SUMMARY"
           cat "basemind_${ASSET_VERSION}_checksums.txt"
 
-      - name: Upload complete asset bundle (no release upload)
+      - name: Upload archive assets
         uses: actions/upload-artifact@v4
         with:
-          name: release-assets
+          name: release-assets-archives
           path: |
             basemind-*.tar.gz
             basemind-*.zip
             basemind_*_checksums.txt
-            ${{ vars.BASEMIND_INSTALLERS_ENABLED == 'true' && 'basemind-*.exe' || '' }}
-            ${{ vars.BASEMIND_INSTALLERS_ENABLED == 'true' && 'basemind-*.dmg' || '' }}
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload installer assets
+        if: vars.BASEMIND_INSTALLERS_ENABLED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets-installers
+          path: |
+            basemind-*.exe
+            basemind-*.dmg
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Merge complete release asset bundle
+        uses: actions/upload-artifact/merge@v4
+        with:
+          name: release-assets
+          pattern: release-assets-*
+          delete-merged: true
           retention-days: 30

@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 
 use super::BasemindServer;
 use super::DEFAULT_NER_TIME_BUDGET_SECS;
+use super::MAX_NER_TIME_BUDGET_SECS;
 use super::helpers::record_call;
 use super::tools_redact_timeout::{extract_file_with_deadline, file_extraction_timeout};
 use crate::config::{RedactionConfig, RedactionCustomPattern, RedactionCustomTerm, RedactionStrategy};
@@ -155,7 +156,6 @@ impl BasemindServer {
     }
 }
 
-const MAX_NER_TIME_BUDGET_SECS: u64 = 60 * 60;
 const MAX_BYTES: usize = 1 << 20; // 1 MiB
 /// Raw `file_path` input cap, checked before extraction. MAX_BYTES bounds only
 /// the extracted text; without this, a huge file reaches xberg's PDF/image/OCR
@@ -418,7 +418,11 @@ async fn run_redact(args: RedactTextParams, ocr_languages: &[String]) -> Result<
         return Err(McpError::internal_error(
             format!(
                 "NER required but the whole text could not be read: {}, detection stops after {} of {} windows at byte {}",
-                ner_run.truncation_reason.as_deref().unwrap_or("ner_truncated"),
+                if ner_run.truncation_reasons.is_empty() {
+                    "ner_truncated".to_string()
+                } else {
+                    ner_run.truncation_reasons.join(",")
+                },
                 ner_run.windows,
                 ner_run.planned_windows,
                 ner_run.cut_off.unwrap_or(0),
@@ -949,14 +953,11 @@ struct NerRun {
     truncated: bool,
     cut_off: Option<usize>,
     planned_windows: usize,
-    truncation_reason: Option<String>,
+    truncation_reasons: Vec<&'static str>,
 }
 
 fn add_ner_coverage_fields(payload: &mut serde_json::Value, run: &NerRun) {
-    let timed_out_before_inference = run
-        .truncation_reason
-        .as_deref()
-        .is_some_and(|reason| reason.split(',').any(|item| item == "ner_time_budget_reached"));
+    let timed_out_before_inference = run.truncation_reasons.contains(&"ner_time_budget_reached");
     if !run.ran && !timed_out_before_inference {
         return;
     }
@@ -964,20 +965,15 @@ fn add_ner_coverage_fields(payload: &mut serde_json::Value, run: &NerRun) {
     payload["ner_windows_planned"] = serde_json::json!(run.planned_windows);
     payload["ner_window_chars"] = serde_json::json!(run.window_chars);
     payload["ner_truncated"] = serde_json::json!(run.truncated);
-    if let Some(reason) = &run.truncation_reason {
-        payload["ner_truncation_reason"] = serde_json::json!(reason);
+    if !run.truncation_reasons.is_empty() {
+        payload["ner_truncation_reason"] = serde_json::json!(run.truncation_reasons.join(","));
     }
 }
 
-fn mark_ner_truncated(run: &mut NerRun, reason: &str, covered_end: usize) {
+fn mark_ner_truncated(run: &mut NerRun, reason: &'static str, covered_end: usize) {
     run.cut_off = Some(run.cut_off.map_or(covered_end, |cut_off| cut_off.min(covered_end)));
-    match &mut run.truncation_reason {
-        Some(existing) if !existing.split(',').any(|item| item == reason) => {
-            existing.push(',');
-            existing.push_str(reason);
-        }
-        Some(_) => {}
-        None => run.truncation_reason = Some(reason.to_string()),
+    if !run.truncation_reasons.contains(&reason) {
+        run.truncation_reasons.push(reason);
     }
 }
 
@@ -1100,7 +1096,9 @@ async fn run_ner_windowed(
         planned_windows: plan.windows.len(),
         truncated: plan.cut_off.is_some(),
         cut_off: plan.cut_off,
-        truncation_reason: plan.cut_off.map(|_| "ner_window_plan_truncated".to_string()),
+        truncation_reasons: plan
+            .cut_off
+            .map_or_else(Vec::new, |_| vec!["ner_window_plan_truncated"]),
         ..Default::default()
     };
     let mut read_windows = 0usize;
@@ -1176,7 +1174,7 @@ async fn run_ner_windowed(
     // `ner_windows` says how many windows were actually read, so a
     // deadline-stopped run claims fewer than were planned.
     run.windows = read_windows;
-    run.truncated = run.cut_off.is_some() || run.truncation_reason.is_some();
+    run.truncated = run.cut_off.is_some() || !run.truncation_reasons.is_empty();
     Ok(run)
 }
 

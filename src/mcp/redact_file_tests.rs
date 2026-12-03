@@ -138,7 +138,7 @@ fn budget_truncation_reports_planned_and_completed_windows() {
         windows: 3,
         planned_windows: 100,
         truncated: true,
-        truncation_reason: Some("ner_budget_exceeded".to_string()),
+        truncation_reasons: vec!["ner_budget_exceeded"],
         ..Default::default()
     };
     let mut payload = serde_json::json!({"ner_ran": true});
@@ -154,7 +154,7 @@ fn pre_inference_budget_timeout_keeps_diagnostics_without_claiming_ner_ran() {
     let run = NerRun {
         planned_windows: 10,
         truncated: true,
-        truncation_reason: Some("ner_time_budget_reached".to_string()),
+        truncation_reasons: vec!["ner_time_budget_reached"],
         ..Default::default()
     };
     let mut payload = serde_json::json!({"ner_ran": false});

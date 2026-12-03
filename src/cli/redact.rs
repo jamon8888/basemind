@@ -57,7 +57,8 @@ pub struct RedactArgs {
     #[arg(
         long,
         value_name = "SECONDS",
-        default_value_t = crate::mcp::DEFAULT_NER_TIME_BUDGET_SECS
+        default_value_t = crate::mcp::DEFAULT_NER_TIME_BUDGET_SECS,
+        value_parser = clap::value_parser!(u64).range(1..=crate::mcp::MAX_NER_TIME_BUDGET_SECS)
     )]
     pub ner_time_budget_secs: u64,
 

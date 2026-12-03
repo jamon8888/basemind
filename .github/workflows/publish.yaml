@@ -1250,9 +1250,14 @@ jobs:
             bash .github/scripts/release-asset.sh download "$release_id" "$name" "$name"
           done < <(grep -E '^basemind-.+\.(tar\.gz|zip|exe|dmg)$' /tmp/release_assets.txt)
 
+          shopt -s nullglob
           assets=(basemind-*.tar.gz basemind-*.zip)
           if [ "$BASEMIND_INSTALLERS_ENABLED" = "true" ]; then
             assets+=(basemind-*.exe basemind-*.dmg)
+          fi
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "::error::No release assets were downloaded for checksum generation"
+            exit 1
           fi
           sha256sum "${assets[@]}" \
             | sort >"basemind_${{ needs.meta.outputs.version }}_checksums.txt"
