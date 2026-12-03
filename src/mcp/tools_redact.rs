@@ -96,7 +96,8 @@ pub struct RedactTextParams {
     /// not release text whose names, companies or places went undetected.
     #[serde(default)]
     pub require_ner: bool,
-    /// NER wall-clock budget, capped at 3600 seconds. Defaults to 600 seconds; zero is invalid.
+    /// Soft wall-clock budget for NER, capped at 3600 seconds. Includes model setup and planning;
+    /// an active inference window is allowed to finish. Defaults to 600 seconds; zero is invalid.
     #[serde(default)]
     pub ner_time_budget_secs: Option<u64>,
     /// Tesseract language packs to use for OCR (ISO 639-3 codes like `"fra"`, `"eng"`).
@@ -109,7 +110,7 @@ pub struct RedactTextParams {
 impl BasemindServer {
     #[tool(
         title = "Redact text",
-        description = "Redact arbitrary text (inline `text`, or a document `file_path` extracted by xberg — PDF/Office/HTML/images via OCR). Returns redacted_text, rehydration_map (token to original), detections (category, start, end, text; start/end are UTF-8 byte offsets into the text as sent for inline text, or into the extracted text for a file_path), `nir_patterns_truncated` (true when the bounded French NIR pass hit its candidate or pattern caps before the text was fully scanned, so additional identifiers may be missing; callers must inspect it before trusting the output as complete), the resolved named/versioned `ner_profile` and `ner_ran` (false when NER did not run and only pattern redaction applied; set require_ner to fail instead). Set `ner_time_budget_secs` to override the 600-second NER wall-clock budget (maximum 3600 seconds; zero is invalid). When NER runs it windows internally (#71) and reports planned and completed window counts, the largest window size and truncation status. A truncated run reports `ner_truncation_reason`, including `ner_budget_exceeded` when timing estimates exceed the budget. `require_ner` fails on truncation.",
+        description = "Redact arbitrary text (inline `text`, or a document `file_path` extracted by xberg — PDF/Office/HTML/images via OCR). Returns redacted_text, rehydration_map (token to original), detections (category, start, end, text; start/end are UTF-8 byte offsets into the text as sent for inline text, or into the extracted text for a file_path), `nir_patterns_truncated` (true when the bounded French NIR pass hit its candidate or pattern caps before the text was fully scanned, so additional identifiers may be missing; callers must inspect it before trusting the output as complete), the resolved named/versioned `ner_profile` and `ner_ran` (false when NER did not run and only pattern redaction applied; set require_ner to fail instead). Set `ner_time_budget_secs` to override the 600-second soft NER wall-clock budget (maximum 3600 seconds; zero is invalid). The timer includes model setup, planning and inference, and an active inference window is allowed to finish. When NER runs it windows internally (#71) and reports planned and completed window counts, the largest window size and truncation status. A truncated run reports `ner_truncation_reason`, including `ner_budget_exceeded` when timing estimates exceed the budget. `require_ner` fails on truncation.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -153,7 +154,7 @@ impl BasemindServer {
     }
 }
 
-const DEFAULT_NER_TIME_BUDGET_SECS: u64 = 10 * 60;
+pub(crate) const DEFAULT_NER_TIME_BUDGET_SECS: u64 = 10 * 60;
 const MAX_NER_TIME_BUDGET_SECS: u64 = 60 * 60;
 const MAX_BYTES: usize = 1 << 20; // 1 MiB
 /// Raw `file_path` input cap, checked before extraction. MAX_BYTES bounds only
@@ -954,7 +955,7 @@ struct NerRun {
 }
 
 fn add_ner_coverage_fields(payload: &mut serde_json::Value, run: &NerRun) {
-    if !run.ran && !run.truncated {
+    if !run.ran {
         return;
     }
     payload["ner_windows"] = serde_json::json!(run.windows);
@@ -963,6 +964,18 @@ fn add_ner_coverage_fields(payload: &mut serde_json::Value, run: &NerRun) {
     payload["ner_truncated"] = serde_json::json!(run.truncated);
     if let Some(reason) = &run.truncation_reason {
         payload["ner_truncation_reason"] = serde_json::json!(reason);
+    }
+}
+
+fn mark_ner_truncated(run: &mut NerRun, reason: &str, covered_end: usize) {
+    run.cut_off = Some(run.cut_off.map_or(covered_end, |cut_off| cut_off.min(covered_end)));
+    match &mut run.truncation_reason {
+        Some(existing) if !existing.split(',').any(|item| item == reason) => {
+            existing.push(',');
+            existing.push_str(reason);
+        }
+        Some(_) => {}
+        None => run.truncation_reason = Some(reason.to_string()),
     }
 }
 
@@ -1093,8 +1106,7 @@ async fn run_ner_windowed(
                 remaining = plan.windows.len() - index,
                 "NER window deadline reached; windows remain unrun, reporting truncation",
             );
-            run.cut_off = Some(last_covered_end);
-            run.truncation_reason = Some("ner_time_budget_reached".to_string());
+            mark_ner_truncated(&mut run, "ner_time_budget_reached", last_covered_end);
             break;
         }
         let Some(slice) = text.get(window.start..window.end) else {
@@ -1128,8 +1140,7 @@ async fn run_ner_windowed(
                 planned_windows = plan.windows.len(),
                 "NER inference exceeded its wall-clock budget; reporting truncation",
             );
-            run.cut_off = Some(last_covered_end);
-            run.truncation_reason = Some("ner_time_budget_reached".to_string());
+            mark_ner_truncated(&mut run, "ner_time_budget_reached", last_covered_end);
             break;
         }
         // After three observations, estimate the full sequential pass from the
@@ -1145,8 +1156,7 @@ async fn run_ner_windowed(
                     budget_s = time_budget_secs,
                     "NER projected duration exceeds the configured budget; reporting truncation",
                 );
-                run.cut_off = Some(last_covered_end);
-                run.truncation_reason = Some("ner_budget_exceeded".to_string());
+                mark_ner_truncated(&mut run, "ner_budget_exceeded", last_covered_end);
                 break;
             }
         }

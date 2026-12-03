@@ -52,8 +52,13 @@ pub struct RedactArgs {
     #[arg(long, value_name = "PROFILE")]
     pub ner_profile: Option<String>,
 
-    /// NER wall-clock budget in seconds (default: 600, maximum: 3600).
-    #[arg(long, value_name = "SECONDS", default_value_t = 600)]
+    /// Soft NER wall-clock budget in seconds (default: 600, maximum: 3600).
+    /// Includes model setup and planning; an active inference window finishes before stopping.
+    #[arg(
+        long,
+        value_name = "SECONDS",
+        default_value_t = crate::mcp::tools_redact::DEFAULT_NER_TIME_BUDGET_SECS
+    )]
     pub ner_time_budget_secs: u64,
 
     /// Comma-separated Tesseract language packs for OCR (ISO 639-3 codes like `fra`, `eng`).

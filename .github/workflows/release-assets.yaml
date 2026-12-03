@@ -477,8 +477,8 @@ jobs:
           path: |
             basemind-*.tar.gz
             basemind-*.zip
-            basemind-*.exe
-            basemind-*.dmg
             basemind_*_checksums.txt
-          if-no-files-found: warn
+            ${{ vars.BASEMIND_INSTALLERS_ENABLED == 'true' && 'basemind-*.exe' || '' }}
+            ${{ vars.BASEMIND_INSTALLERS_ENABLED == 'true' && 'basemind-*.dmg' || '' }}
+          if-no-files-found: error
           retention-days: 30
