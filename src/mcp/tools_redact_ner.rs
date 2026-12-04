@@ -129,18 +129,17 @@ pub(super) async fn run_ner_windowed(
         // measured mean. Stop early when the remaining plan cannot fit.
         if let Some(projected_secs) =
             projected_ner_duration_secs(setup_elapsed, inference_elapsed, plan.windows.len(), read_windows)
+            && projected_secs > time_budget.as_secs_f64()
         {
-            if projected_secs > time_budget.as_secs_f64() {
-                tracing::warn!(
-                    after_windows = read_windows,
-                    planned_windows = plan.windows.len(),
-                    projected_s = projected_secs,
-                    budget_s = time_budget_secs,
-                    "NER projected duration exceeds the configured budget; reporting truncation",
-                );
-                mark_ner_truncated(&mut run, "ner_budget_exceeded", last_covered_end);
-                break;
-            }
+            tracing::warn!(
+                after_windows = read_windows,
+                planned_windows = plan.windows.len(),
+                projected_s = projected_secs,
+                budget_s = time_budget_secs,
+                "NER projected duration exceeds the configured budget; reporting truncation",
+            );
+            mark_ner_truncated(&mut run, "ner_budget_exceeded", last_covered_end);
+            break;
         }
     }
     // `ner_windows` says how many windows were actually read, so a
