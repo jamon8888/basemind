@@ -77,7 +77,7 @@ fn budget_truncation_reports_planned_and_completed_windows() {
     let run = NerRun {
         ran: true,
         windows: 3,
-        planned_windows: 100,
+        planned_windows: Some(100),
         truncated: true,
         truncation_reasons: vec!["ner_budget_exceeded"],
         ..Default::default()
@@ -93,7 +93,7 @@ fn budget_truncation_reports_planned_and_completed_windows() {
 #[test]
 fn pre_inference_budget_timeout_keeps_diagnostics_without_claiming_ner_ran() {
     let run = NerRun {
-        planned_windows: 10,
+        planned_windows: Some(10),
         truncated: true,
         truncation_reasons: vec!["ner_time_budget_reached"],
         ..Default::default()
@@ -109,6 +109,21 @@ fn pre_inference_budget_timeout_keeps_diagnostics_without_claiming_ner_ran() {
     let mut unavailable_payload = serde_json::json!({"ner_ran": false});
     add_ner_coverage_fields(&mut unavailable_payload, &NerRun::default());
     assert!(unavailable_payload.get("ner_windows").is_none());
+
+    let planning_timeout = NerRun {
+        truncated: true,
+        truncation_reasons: vec!["ner_time_budget_reached"],
+        ..Default::default()
+    };
+    let mut planning_timeout_payload = serde_json::json!({"ner_ran": false});
+    add_ner_coverage_fields(&mut planning_timeout_payload, &planning_timeout);
+    assert_eq!(planning_timeout_payload["ner_windows"], 0);
+    assert!(planning_timeout_payload.get("ner_windows_planned").is_none());
+    assert_eq!(planning_timeout_payload["ner_truncated"], true);
+    assert_eq!(
+        planning_timeout_payload["ner_truncation_reason"],
+        "ner_time_budget_reached"
+    );
 }
 
 #[tokio::test]

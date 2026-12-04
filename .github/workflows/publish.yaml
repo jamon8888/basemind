@@ -1169,6 +1169,7 @@ jobs:
       ]
     if: >-
       always() && needs.meta.result == 'success' &&
+      needs.meta.outputs.release_assets_exist != 'true' &&
       (needs.create_release.result == 'success' || needs.create_release.result == 'skipped') &&
       needs.build-binaries.result == 'success' && needs.build-macos-silicon-binaries.result == 'success' &&
       needs.build-linux-binaries.result == 'success' &&
@@ -1286,13 +1287,16 @@ jobs:
         verify-macos-installers-intel,
         checksums,
       ]
-    # Fail-closed: promotion runs only when meta and checksums succeeded and every
+    # Fail-closed: promotion runs only when meta and checksums succeeded (or checksums
+    # were skipped because the complete asset set already exists) and every
     # builder either succeeded or was skipped (skipped = the release was already
     # complete and idempotence short-circuited it). A FAILED leg — any archive,
     # either Windows installer, any of the four macOS DMGs — leaves this job's
     # condition false, so nothing is promoted and no registry can publish.
     if: >-
-      always() && needs.meta.result == 'success' && needs.checksums.result == 'success' &&
+      always() && needs.meta.result == 'success' &&
+      (needs.checksums.result == 'success' ||
+       (needs.meta.outputs.release_assets_exist == 'true' && needs.checksums.result == 'skipped')) &&
       (needs.create_release.result == 'success' || needs.create_release.result == 'skipped') &&
       (needs.build-binaries.result == 'success' || needs.build-binaries.result == 'skipped') &&
       (needs.build-linux-binaries.result == 'success' || needs.build-linux-binaries.result == 'skipped') &&

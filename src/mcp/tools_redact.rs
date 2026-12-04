@@ -426,7 +426,9 @@ async fn run_redact(args: RedactTextParams, ocr_languages: &[String]) -> Result<
                     ner_run.truncation_reasons.join(",")
                 },
                 ner_run.windows,
-                ner_run.planned_windows,
+                ner_run
+                    .planned_windows
+                    .map_or_else(|| "unknown".to_string(), |count| count.to_string()),
                 ner_run.cut_off.unwrap_or(0),
             ),
             None,
@@ -954,7 +956,7 @@ struct NerRun {
     window_chars: usize,
     truncated: bool,
     cut_off: Option<usize>,
-    planned_windows: usize,
+    planned_windows: Option<usize>,
     truncation_reasons: Vec<&'static str>,
 }
 
@@ -964,7 +966,9 @@ fn add_ner_coverage_fields(payload: &mut serde_json::Value, run: &NerRun) {
         return;
     }
     payload["ner_windows"] = serde_json::json!(run.windows);
-    payload["ner_windows_planned"] = serde_json::json!(run.planned_windows);
+    if let Some(planned_windows) = run.planned_windows {
+        payload["ner_windows_planned"] = serde_json::json!(planned_windows);
+    }
     payload["ner_window_chars"] = serde_json::json!(run.window_chars);
     payload["ner_truncated"] = serde_json::json!(run.truncated);
     if !run.truncation_reasons.is_empty() {

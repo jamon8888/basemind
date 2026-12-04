@@ -8,11 +8,12 @@ use super::*;
 /// and every span is shifted back onto the caller's offsets (UTF-8 bytes, the
 /// #70 contract).
 ///
-/// `Ok` means the model ran; the run's `truncated` field is honest about
-/// partial coverage when even windowing could not fit the token budget. `Err`
-/// carries why nothing ran: no dir, model unavailable, budget unknown, or an
-/// inference failure (the mention set is then all-or-nothing; a mid-window
-/// failure cannot vouch for the windows before it, so none is kept).
+/// `Ok` reports coverage and can mean that no inference window ran when setup
+/// or budget loading exhausted the time budget. Its `truncated` field records
+/// incomplete coverage. `Err` carries why NER could not produce a usable
+/// result: no dir, model unavailable, budget unknown, or inference failure.
+/// Mentions are all-or-nothing; an inference failure discards mentions from
+/// earlier windows because they cannot vouch for the rest of the text.
 #[cfg(feature = "ner-candle")]
 pub(super) async fn run_ner_windowed(
     model_dir: Option<&str>,
@@ -46,6 +47,17 @@ pub(super) async fn run_ner_windowed(
             return Err(reason);
         }
     };
+    if started.elapsed() >= time_budget {
+        tracing::warn!(
+            elapsed_s = started.elapsed().as_secs(),
+            budget_s = time_budget_secs,
+            "NER time budget exhausted before window planning",
+        );
+        let mut run = NerRun::default();
+        mark_ner_truncated(&mut run, "ner_time_budget_reached", 0);
+        run.truncated = true;
+        return Ok(run);
+    }
     let plan = match ner_windowing::plan_windows(text, &budget) {
         Ok(plan) => plan,
         Err(reason) => {
@@ -65,7 +77,7 @@ pub(super) async fn run_ner_windowed(
     let mut run = NerRun {
         ran: false,
         windows: 0,
-        planned_windows: plan.windows.len(),
+        planned_windows: Some(plan.windows.len()),
         truncated: plan.cut_off.is_some(),
         cut_off: plan.cut_off,
         truncation_reasons: plan
