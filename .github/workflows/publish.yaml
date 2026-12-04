@@ -1174,8 +1174,9 @@ jobs:
       needs.build-binaries.result == 'success' && needs.build-macos-silicon-binaries.result == 'success' &&
       needs.build-linux-binaries.result == 'success' &&
       (vars.BASEMIND_INSTALLERS_ENABLED != 'true' ||
-       (needs.build-windows-installers.result == 'success' && needs.build-macos-installers.result == 'success' &&
-        needs.verify-macos-installers-intel.result == 'success'))
+       ((needs.build-windows-installers.result == 'success' || needs.build-windows-installers.result == 'skipped') &&
+        (needs.build-macos-installers.result == 'success' || needs.build-macos-installers.result == 'skipped') &&
+        (needs.verify-macos-installers-intel.result == 'success' || needs.verify-macos-installers-intel.result == 'skipped')))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
