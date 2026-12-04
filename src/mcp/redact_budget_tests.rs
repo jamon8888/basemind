@@ -126,6 +126,24 @@ fn pre_inference_budget_timeout_keeps_diagnostics_without_claiming_ner_ran() {
     );
 }
 
+#[test]
+fn planning_truncation_reports_coverage_when_no_inference_window_ran() {
+    let run = NerRun {
+        planned_windows: Some(4),
+        truncated: true,
+        cut_off: Some(512),
+        truncation_reasons: vec!["ner_window_plan_truncated"],
+        ..Default::default()
+    };
+    let mut payload = serde_json::json!({"ner_ran": false});
+    add_ner_coverage_fields(&mut payload, &run);
+    assert_eq!(payload["ner_ran"], false);
+    assert_eq!(payload["ner_windows"], 0);
+    assert_eq!(payload["ner_windows_planned"], 4);
+    assert_eq!(payload["ner_truncated"], true);
+    assert_eq!(payload["ner_truncation_reason"], "ner_window_plan_truncated");
+}
+
 #[tokio::test]
 async fn zero_ner_budget_is_rejected_before_model_initialization() {
     let error = run_redact(
@@ -138,4 +156,18 @@ async fn zero_ner_budget_is_rejected_before_model_initialization() {
     .await
     .expect_err("zero NER budgets are invalid");
     assert!(error.message.contains("must be greater than zero"), "{}", error.message);
+}
+
+#[tokio::test]
+async fn over_maximum_ner_budget_is_rejected_instead_of_silently_clamped() {
+    let error = run_redact(
+        RedactTextParams {
+            ner_time_budget_secs: Some(super::MAX_NER_TIME_BUDGET_SECS + 1),
+            ..text_params("Alice Smith")
+        },
+        None,
+    )
+    .await
+    .expect_err("budgets above the documented maximum are invalid");
+    assert!(error.message.contains("must not exceed"), "{}", error.message);
 }

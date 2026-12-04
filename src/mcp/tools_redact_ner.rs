@@ -54,7 +54,7 @@ pub(super) async fn run_ner_windowed(
             "NER time budget exhausted before window planning",
         );
         let mut run = NerRun::default();
-        mark_ner_truncated(&mut run, "ner_time_budget_reached", 0);
+        mark_ner_truncated(&mut run, super::NER_TIME_BUDGET_REACHED, 0);
         run.truncated = true;
         return Ok(run);
     }
@@ -90,14 +90,14 @@ pub(super) async fn run_ner_windowed(
     let setup_elapsed = started.elapsed();
     let mut inference_elapsed = Duration::ZERO;
     for (index, window) in plan.windows.iter().enumerate() {
-        if started.elapsed() >= time_budget {
+        if started.elapsed() >= time_budget && index + 1 < plan.windows.len() {
             tracing::warn!(
                 after_windows = index,
                 elapsed_s = started.elapsed().as_secs(),
                 remaining = plan.windows.len() - index,
                 "NER window deadline reached; windows remain unrun, reporting truncation",
             );
-            mark_ner_truncated(&mut run, "ner_time_budget_reached", last_covered_end);
+            mark_ner_truncated(&mut run, super::NER_TIME_BUDGET_REACHED, last_covered_end);
             break;
         }
         let Some(slice) = text.get(window.start..window.end) else {
@@ -121,20 +121,20 @@ pub(super) async fn run_ner_windowed(
             }
             Err(error) => {
                 tracing::warn!(%error, "GLiNER2 NER failed; redacting pattern-only");
-                return Err(format!("inference failed: {error}"));
+                return Err("NER inference failed".to_string());
             }
         }
         run.window_chars = run.window_chars.max(slice.chars().count());
         read_windows += 1;
         last_covered_end = window.end;
-        if started.elapsed() >= time_budget && index + 1 < plan.windows.len() {
+        if started.elapsed() >= time_budget {
             tracing::warn!(
                 after_windows = read_windows,
                 elapsed_s = started.elapsed().as_secs(),
                 planned_windows = plan.windows.len(),
                 "NER inference exceeded its wall-clock budget; reporting truncation",
             );
-            mark_ner_truncated(&mut run, "ner_time_budget_reached", last_covered_end);
+            mark_ner_truncated(&mut run, super::NER_TIME_BUDGET_REACHED, last_covered_end);
             break;
         }
         // After three observations, estimate the full sequential pass from the

@@ -29,6 +29,8 @@ use crate::extract::doc::ocr_fallback::{
 use xberg::text::redaction;
 use xberg::{ExtractInput, ExtractedDocument};
 
+const NER_TIME_BUDGET_REACHED: &str = "ner_time_budget_reached";
+
 #[path = "redact_legal_fr.rs"]
 mod redact_legal_fr;
 #[path = "tools_redact_filters.rs"]
@@ -100,8 +102,8 @@ pub struct RedactTextParams {
     /// not release text whose names, companies or places went undetected.
     #[serde(default)]
     pub require_ner: bool,
-    /// Soft wall-clock budget for NER, capped at 3600 seconds. Includes model setup and planning;
-    /// an active inference window is allowed to finish. Defaults to 600 seconds; zero is invalid.
+    /// Soft NER wall-clock budget in seconds (1–3600). Includes model setup and planning; an
+    /// active synchronous inference window may finish after the deadline. Defaults to 600 seconds.
     #[serde(default)]
     pub ner_time_budget_secs: Option<u64>,
     /// Tesseract language packs to use for OCR (ISO 639-3 codes like `"fra"`, `"eng"`).
@@ -114,7 +116,7 @@ pub struct RedactTextParams {
 impl BasemindServer {
     #[tool(
         title = "Redact text",
-        description = "Redact arbitrary text (inline `text`, or a document `file_path` extracted by xberg — PDF/Office/HTML/images via OCR). Returns redacted_text, rehydration_map (token to original), detections (category, start, end, text; start/end are UTF-8 byte offsets into the text as sent for inline text, or into the extracted text for a file_path), `nir_patterns_truncated` (true when the bounded French NIR pass hit its candidate or pattern caps before the text was fully scanned, so additional identifiers may be missing; callers must inspect it before trusting the output as complete), the resolved named/versioned `ner_profile` and `ner_ran` (false when NER did not run and only pattern redaction applied; set require_ner to fail instead). Set `ner_time_budget_secs` to override the 600-second soft NER wall-clock budget (maximum 3600 seconds; zero is invalid). The timer includes model setup, planning and inference, and an active inference window is allowed to finish. When NER runs it windows internally (#71) and reports planned and completed window counts, the largest window size and truncation status. A truncated run reports `ner_truncation_reason`, including `ner_budget_exceeded` when timing estimates exceed the budget. `require_ner` fails on truncation.",
+        description = "Redact arbitrary text (inline `text`, or a document `file_path` extracted by xberg — PDF/Office/HTML/images via OCR). Returns redacted_text, rehydration_map (token to original), detections (category, start, end, text; start/end are UTF-8 byte offsets into the text as sent for inline text, or into the extracted text for a file_path), `nir_patterns_truncated` (true when the bounded French NIR pass hit its candidate or pattern caps before the text was fully scanned, so additional identifiers may be missing; callers must inspect it before trusting the output as complete), the resolved named/versioned `ner_profile` and `ner_ran` (false when NER did not run and only pattern redaction applied; set require_ner to fail instead). Set `ner_time_budget_secs` to override the 600-second soft NER wall-clock budget (valid range: 1–3600 seconds). The timer includes model setup and planning; an active synchronous inference window may finish after the deadline. When NER runs it windows internally (#71) and reports planned and completed window counts, the largest window size and truncation status. A truncated run reports `ner_truncation_reason`, including `ner_budget_exceeded` when timing estimates exceed the budget. `require_ner` fails on truncation.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -216,6 +218,15 @@ async fn run_redact(args: RedactTextParams, ocr_languages: &[String]) -> Result<
     if args.ner_time_budget_secs == Some(0) {
         return Err(McpError::invalid_params(
             "ner_time_budget_secs must be greater than zero".to_string(),
+            None,
+        ));
+    }
+    if args
+        .ner_time_budget_secs
+        .is_some_and(|budget| budget > MAX_NER_TIME_BUDGET_SECS)
+    {
+        return Err(McpError::invalid_params(
+            format!("ner_time_budget_secs must not exceed {MAX_NER_TIME_BUDGET_SECS} seconds"),
             None,
         ));
     }
@@ -419,7 +430,7 @@ async fn run_redact(args: RedactTextParams, ocr_languages: &[String]) -> Result<
     if ner_run.truncated && args.require_ner {
         return Err(McpError::internal_error(
             format!(
-                "NER required but the whole text could not be read: {}, detection stops after {} of {} windows at byte {}",
+                "NER required but the whole text could not be read ({}): detection stops after {} of {} windows at byte {}",
                 if ner_run.truncation_reasons.is_empty() {
                     "ner_truncated".to_string()
                 } else {
@@ -961,8 +972,7 @@ struct NerRun {
 }
 
 fn add_ner_coverage_fields(payload: &mut serde_json::Value, run: &NerRun) {
-    let timed_out_before_inference = run.truncation_reasons.contains(&"ner_time_budget_reached");
-    if !run.ran && !timed_out_before_inference {
+    if !run.ran && !run.truncated {
         return;
     }
     payload["ner_windows"] = serde_json::json!(run.windows);

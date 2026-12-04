@@ -53,7 +53,7 @@ pub struct RedactArgs {
     pub ner_profile: Option<String>,
 
     /// Soft NER wall-clock budget in seconds (default: 600, maximum: 3600).
-    /// Includes model setup and planning; an active inference window finishes before stopping.
+    /// Includes model setup and planning; an active inference window may finish after the deadline.
     #[arg(
         long,
         value_name = "SECONDS",
