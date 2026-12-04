@@ -88,7 +88,7 @@ pub(super) async fn run_ner_windowed(
     let mut read_windows = 0usize;
     let mut last_covered_end = 0;
     let setup_elapsed = started.elapsed();
-    let mut inference_elapsed = Duration::ZERO;
+    let mut longest_inference = Duration::ZERO;
     for (index, window) in plan.windows.iter().enumerate() {
         if started.elapsed() >= time_budget && index + 1 < plan.windows.len() {
             tracing::warn!(
@@ -108,7 +108,7 @@ pub(super) async fn run_ner_windowed(
         };
         let inference_started = Instant::now();
         let detection = backend.detect(slice, &categories).await;
-        inference_elapsed += inference_started.elapsed();
+        longest_inference = longest_inference.max(inference_started.elapsed());
         match detection {
             Ok(entities) => {
                 run.ran = true;
@@ -137,10 +137,10 @@ pub(super) async fn run_ner_windowed(
             mark_ner_truncated(&mut run, super::NER_TIME_BUDGET_REACHED, last_covered_end);
             break;
         }
-        // After three observations, estimate the full sequential pass from the
-        // measured mean. Stop early when the remaining plan cannot fit.
+        // After three observations, project from the slowest completed window.
+        // This avoids very fast startup observations masking the steady-state cost.
         if let Some(projected_secs) =
-            projected_ner_duration_secs(setup_elapsed, inference_elapsed, plan.windows.len(), read_windows)
+            projected_ner_duration_secs(setup_elapsed, longest_inference, plan.windows.len(), read_windows)
             && projected_secs > time_budget.as_secs_f64()
         {
             tracing::warn!(

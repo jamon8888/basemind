@@ -116,7 +116,7 @@ pub struct RedactTextParams {
 impl BasemindServer {
     #[tool(
         title = "Redact text",
-        description = "Redact arbitrary text (inline `text`, or a document `file_path` extracted by xberg — PDF/Office/HTML/images via OCR). Returns redacted_text, rehydration_map (token to original), detections (category, start, end, text; start/end are UTF-8 byte offsets into the text as sent for inline text, or into the extracted text for a file_path), `nir_patterns_truncated` (true when the bounded French NIR pass hit its candidate or pattern caps before the text was fully scanned, so additional identifiers may be missing; callers must inspect it before trusting the output as complete), the resolved named/versioned `ner_profile` and `ner_ran` (false when NER did not run and only pattern redaction applied; set require_ner to fail instead). Set `ner_time_budget_secs` to override the 600-second soft NER wall-clock budget (valid range: 1–3600 seconds). The timer includes model setup and planning; an active synchronous inference window may finish after the deadline. When NER runs it windows internally (#71) and reports planned and completed window counts, the largest window size and truncation status. A truncated run reports `ner_truncation_reason`, including `ner_budget_exceeded` when timing estimates exceed the budget. `require_ner` fails on truncation.",
+        description = "Redact arbitrary text (inline `text`, or a document `file_path` extracted by xberg — PDF/Office/HTML/images via OCR). Returns redacted_text, rehydration_map (token to original), detections (category, start, end, text; start/end are UTF-8 byte offsets into the text as sent for inline text, or into the extracted text for a file_path), `nir_patterns_truncated` (true when the bounded French NIR pass hit its candidate or pattern caps before the text was fully scanned, so additional identifiers may be missing; callers must inspect it before trusting the output as complete), the resolved named/versioned `ner_profile` and `ner_ran` (false when NER did not run and only pattern redaction applied; set require_ner to fail instead). Set `ner_time_budget_secs` to override the 600-second soft NER wall-clock budget (valid range: 1–3600 seconds; values outside this range are rejected). The timer includes model setup and planning; an active synchronous inference window may finish after the deadline. Projection includes setup time and uses the slowest observed window, so cold starts or a one-off slow window can cause conservative truncation. When NER runs it windows internally (#71) and reports planned and completed window counts, the largest window size and truncation status. A truncated run reports `ner_truncation_reason`, including `ner_budget_exceeded` when timing estimates exceed the budget. `require_ner` fails on truncation.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -430,12 +430,7 @@ async fn run_redact(args: RedactTextParams, ocr_languages: &[String]) -> Result<
     if ner_run.truncated && args.require_ner {
         return Err(McpError::internal_error(
             format!(
-                "NER required but the whole text could not be read ({}): detection stops after {} of {} windows at byte {}",
-                if ner_run.truncation_reasons.is_empty() {
-                    "ner_truncated".to_string()
-                } else {
-                    ner_run.truncation_reasons.join(",")
-                },
+                "NER required but complete document coverage was not achieved: detection stops after {} of {} windows at byte {}",
                 ner_run.windows,
                 ner_run
                     .planned_windows
@@ -997,17 +992,14 @@ fn mark_ner_truncated(run: &mut NerRun, reason: &'static str, covered_end: usize
 #[cfg(any(test, feature = "ner-candle"))]
 fn projected_ner_duration_secs(
     setup_elapsed: std::time::Duration,
-    inference_elapsed: std::time::Duration,
+    longest_inference: std::time::Duration,
     planned_windows: usize,
     completed_windows: usize,
 ) -> Option<f64> {
     if completed_windows < 3 || completed_windows >= planned_windows {
         return None;
     }
-    Some(
-        setup_elapsed.as_secs_f64()
-            + inference_elapsed.as_secs_f64() * planned_windows as f64 / completed_windows as f64,
-    )
+    Some(setup_elapsed.as_secs_f64() + longest_inference.as_secs_f64() * planned_windows as f64)
 }
 
 /// Merge mentions across windows into the redaction-claim set: same label to

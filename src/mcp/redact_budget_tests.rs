@@ -49,7 +49,17 @@ fn budget_projection_truncates_with_a_custom_budget_after_three_windows() {
             3,
         )
         .expect("projection starts after three windows")
-            < 60.0
+            < 120.0
+    );
+    assert!(
+        projected_ner_duration_secs(
+            std::time::Duration::from_secs(1),
+            std::time::Duration::from_secs(2),
+            100,
+            4,
+        )
+        .expect("projection is refreshed after each completed window")
+            > 120.0
     );
     assert!(
         projected_ner_duration_secs(
@@ -68,7 +78,7 @@ fn budget_projection_truncates_with_a_custom_budget_after_three_windows() {
             3,
         )
         .expect("projection starts after three windows")
-            < 60.0
+            > 60.0
     );
 }
 
