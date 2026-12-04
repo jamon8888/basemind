@@ -6,8 +6,7 @@ use rmcp::model::{CallToolResult, ContentBlock};
 use serde_json::Value;
 
 use super::{
-    LEGAL_FR_PROFILE, NerRun, RedactTextParams, add_ner_coverage_fields, projected_ner_duration_secs,
-    redact_legal_fr::should_skip_legal_fr_v2_ner_span,
+    LEGAL_FR_PROFILE, RedactTextParams, redact_legal_fr::should_skip_legal_fr_v2_ner_span,
     redact_legal_fr::should_skip_legal_fr_v2_ner_span_with_categories,
     redact_legal_fr::should_skip_legal_fr_v2_ner_value,
 };

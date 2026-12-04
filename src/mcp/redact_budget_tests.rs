@@ -1,7 +1,6 @@
 //! Regression tests for NER budget projection and coverage diagnostics.
 
-use rmcp::model::{CallToolResult, ContentBlock};
-use serde_json::Value;
+use rmcp::model::CallToolResult;
 
 use super::{NerRun, RedactTextParams, add_ner_coverage_fields, projected_ner_duration_secs};
 
