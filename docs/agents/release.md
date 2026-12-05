@@ -11,6 +11,13 @@ Two words carry through this document and the rule: **the bumper** is
 guard** is the publish workflow's `meta` job check that fails a release whose
 surfaces disagree.
 
+**Temporary installer switch:** Windows `.exe` and macOS `.dmg` installer jobs
+in `publish.yaml` and `release-assets.yaml` run only when the repository Actions
+variable `BASEMIND_INSTALLERS_ENABLED` is exactly `true`. If it is unset, the
+release contains the platform archives and checksums but no installer files;
+downloaders that require `.exe`/`.dmg` assets will not work. Set the variable to
+`true` to restore installer builds and their release gates.
+
 ## 1. Clear the gates
 
 Read [ADR-0027](../adr/0027-single-breaking-release.md) rules 5 and 6. The gates
@@ -111,8 +118,8 @@ gh run list --workflow=publish.yaml --branch vX.Y.Z
 gh run watch <run-id>
 ```
 
-The `meta` job runs the guard first, then builds the archives and the Windows
-`.exe` / macOS `.dmg` installers, then finalizes the GitHub release, then publishes
+The `meta` job runs the guard first, then builds the archives and (when enabled)
+the Windows `.exe` / macOS `.dmg` installers, then finalizes the GitHub release, then publishes
 to crates.io, npm, PyPI and Homebrew. A `meta` failure, a failed installer build,
 or a failed install/launch verification stops everything downstream — see
 [§9](#9-fail-closed-installer-orchestration).
@@ -121,9 +128,10 @@ or a failed install/launch verification stops everything downstream — see
 
 ## 8. Confirm what shipped
 
-Check the GitHub release carries every platform archive, both Windows `.exe`
-installers, all four macOS `.dmg` installers, and a checksums file that covers
-them all, and that each registry reports `X.Y.Z`. The registries are independent:
+Check the GitHub release carries every platform archive and a checksums file.
+When `BASEMIND_INSTALLERS_ENABLED=true`, also check both Windows `.exe`
+installers and all four macOS `.dmg` installers. Confirm each registry reports
+`X.Y.Z`. The registries are independent:
 a green run with one registry missing means that registry skipped, not that it
 published.
 
@@ -137,8 +145,8 @@ never by tag, so the installers cannot scatter onto a second record the way
 v0.27.0's archives did. The page is promoted (`draft=false`) only when the complete
 asset set is present, and only after `finalize_release` has observed **success or
 an idempotent skip** from every builder. There is no `continue-on-error` on a
-required leg: a failed archive, a failed Windows `.exe`, or a failed macOS `.dmg`
-fails `finalize_release`, and because every registry job requires
+required leg: a failed archive, a failed enabled Windows `.exe`, or a failed
+enabled macOS `.dmg` fails `finalize_release`, and because every registry job requires
 `needs.finalize_release.result == 'success'`, a single failing combination blocks
 the **whole** release — crates.io, npm, OpenCode, PyPI (both), and Homebrew all
 stay at their previous version.
@@ -150,12 +158,12 @@ Required assets, for both release profiles (`full` and `hacienda-legal`):
 | Archives — `full` + baseline | `basemind-{x86_64,aarch64}-unknown-linux-gnu.tar.gz`, `basemind-{aarch64,x86_64}-apple-darwin.tar.gz`, `basemind-x86_64-pc-windows-msvc.zip` |
 | Archives — `hacienda-legal` | same four platform shapes, prefixed `basemind-hacienda-legal-` |
 | Archives — `hacienda` | same four platform shapes, prefixed `basemind-hacienda-` (a required matrix leg) |
-| Windows x64 installers | `basemind-x86_64-pc-windows-msvc-setup.exe`, `basemind-hacienda-legal-x86_64-pc-windows-msvc-setup.exe` |
-| macOS installers | `basemind-aarch64-apple-darwin.dmg`, `basemind-hacienda-legal-aarch64-apple-darwin.dmg`, `basemind-universal-apple-darwin.dmg`, `basemind-hacienda-legal-universal-apple-darwin.dmg` |
-| Checksums | `basemind_<version>_checksums.txt` — SHA-256 over every archive **and** installer |
+| Windows x64 installers (when enabled) | `basemind-x86_64-pc-windows-msvc-setup.exe`, `basemind-hacienda-legal-x86_64-pc-windows-msvc-setup.exe` |
+| macOS installers (when enabled) | `basemind-aarch64-apple-darwin.dmg`, `basemind-hacienda-legal-aarch64-apple-darwin.dmg`, `basemind-universal-apple-darwin.dmg`, `basemind-hacienda-legal-universal-apple-darwin.dmg` |
+| Checksums | `basemind_<version>_checksums.txt` — SHA-256 over every archive and enabled installer |
 
 `meta` counts this same set in `release_assets_exist`, so a draft missing an
-installer is reported incomplete and every builder reruns; `checksums` refuses to
+enabled installer is reported incomplete and every builder reruns; `checksums` refuses to
 hash a partial set; `finalize_release` refuses to promote one. Idempotence is
 preserved: on an already-complete release the builders are skipped, checksums are
 regenerated, and the registry `*_exists` checks still skip versions already live.

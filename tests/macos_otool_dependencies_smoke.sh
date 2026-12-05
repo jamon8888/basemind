@@ -23,7 +23,8 @@ PATH="$tmp:$PATH"
 source "$repo/scripts/macos/otool-dependencies.sh"
 
 actual="$(macos_otool_dependencies /tmp/basemind)"
-expected=$(cat <<'EOF'
+expected=$(
+  cat <<'EOF'
 @rpath/libheif.1.dylib
 /usr/lib/libSystem.B.dylib
 @loader_path/lib/libcodec.dylib
