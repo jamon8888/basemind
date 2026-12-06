@@ -64,7 +64,7 @@ fn build_driver_produces_both_named_artifacts() {
         "\"/DVersion=$Version\"",
         "\"/DTriple=$Triple\"",
         "\"/DSourceDir=$stage\"",
-        "\"/DSetupName=$setupName\"",
+        "\"/DSetupBaseName=$setupBaseName\"",
         "\"/DAppId=$appId\"",
     ] {
         assert!(
@@ -76,6 +76,18 @@ fn build_driver_produces_both_named_artifacts() {
         !ps1.contains("/D`\"SourceDir=") && !ps1.contains("/D`\"Version="),
         "Inno Setup defines must not contain nested quotes that hide the define name"
     );
+}
+
+#[test]
+fn inno_receives_an_extensionless_output_base_name() {
+    let ps1 = read("installer/windows/build-installer.ps1");
+    let iss = read("installer/windows/basemind.iss");
+
+    assert!(ps1.contains("$setupBaseName = [System.IO.Path]::GetFileNameWithoutExtension($setupName)"));
+    assert!(ps1.contains("\"/F$setupBaseName\""));
+    assert!(ps1.contains("\"/DSetupBaseName=$setupBaseName\""));
+    assert!(iss.contains("OutputBaseFilename={#SetupBaseName}"));
+    assert!(!iss.contains("OutputBaseFilename={#SetupName}"));
 }
 
 #[test]

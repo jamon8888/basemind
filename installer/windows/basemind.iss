@@ -6,7 +6,7 @@
 ;   Version       release version (e.g. 0.39.0)
 ;   Triple        release target triple (x86_64-pc-windows-msvc)
 ;   SourceDir     staging directory holding basemind.exe (+ optional DLLs) and basemind.toml
-;   SetupName     exact output filename, e.g. basemind-x86_64-pc-windows-msvc-setup.exe
+;   SetupBaseName output filename without .exe, e.g. basemind-x86_64-pc-windows-msvc-setup
 ;   AppId         stable per-variant GUID (keeps the two variants separately upgradeable)
 ;
 ; The product this installs is CLI + stdio MCP only. Basemind has no GUI: no GUI
@@ -29,8 +29,8 @@
 #ifndef SourceDir
   #define SourceDir "..\..\payload"
 #endif
-#ifndef SetupName
-  #define SetupName "basemind-setup.exe"
+#ifndef SetupBaseName
+  #define SetupBaseName "basemind-setup"
 #endif
 ; The build driver passes /DLegalVariant=1 for hacienda-legal and 0 for full.
 ; Compare as an integer (#ifdef would be true for either value).
@@ -79,7 +79,7 @@ AppVersion={#Version}
 AppPublisher=Basemind
 AppComments={#ProfileDescription} (CLI + MCP, no GUI)
 
-OutputBaseFilename={#SetupName}
+OutputBaseFilename={#SetupBaseName}
 Compression=lzma2/max
 SolidCompression=yes
 UninstallDisplayName={#ProductName} {#Version} (user install)
