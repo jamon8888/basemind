@@ -272,10 +272,7 @@ fn hardening_harness_is_sharded_and_points_daemons_at_the_release_binary() {
         "gin",
         "ripgrep-shallow",
     ] {
-        assert!(
-            hardening.contains(repo),
-            "the hardening matrix must include `{repo}`"
-        );
+        assert!(hardening.contains(repo), "the hardening matrix must include `{repo}`");
     }
     assert!(
         hardening.contains("./scripts/harden.sh ${{ matrix.repos }}"),
@@ -285,8 +282,7 @@ fn hardening_harness_is_sharded_and_points_daemons_at_the_release_binary() {
     let script_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("scripts/harden.sh");
     let script = std::fs::read_to_string(script_path).expect("read scripts/harden.sh");
     assert!(
-        script.contains("export BASEMIND_DAEMON_BINARY=")
-            && !script.contains("RMUX_SDK_DAEMON_BINARY"),
+        script.contains("export BASEMIND_DAEMON_BINARY=") && !script.contains("RMUX_SDK_DAEMON_BINARY"),
         "the hardening test harness must set the daemon executable override"
     );
 }
