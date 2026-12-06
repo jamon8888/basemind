@@ -45,16 +45,29 @@ fn encode_root(path: &std::path::Path) -> String {
     path.to_string_lossy().replace('\\', "/").replace('/', "%2F")
 }
 
-/// One HTTP/1.1 POST over loopback, returning `(status_code, body)`. `Connection: close` lets us
-/// read the body to EOF without parsing `Content-Length`.
+/// One HTTP/1.1 POST over loopback, returning `(status_code, body)`. The client accepts EOF or a
+/// reset after a complete framed response, and makes a small bounded retry for an incomplete
+/// connection teardown.
 async fn http_post(addr: &str, target: &str, body: &[u8], extra_headers: &[(&str, &str)]) -> (u16, String) {
-    match http_post_once(addr, target, body, extra_headers).await {
-        Ok(response) => response,
-        Err(error) if is_connection_teardown(&error) => http_post_once(addr, target, body, extra_headers)
-            .await
-            .unwrap_or_else(|retry| panic!("read response (after retrying a {:?}): {retry}", error.kind())),
-        Err(error) => panic!("read response: {error}"),
+    const MAX_ATTEMPTS: usize = 3;
+
+    for attempt in 1..=MAX_ATTEMPTS {
+        match http_post_once(addr, target, body, extra_headers).await {
+            Ok(response) => return response,
+            Err(error) if is_connection_teardown(&error) && attempt < MAX_ATTEMPTS => {
+                tokio::time::sleep(Duration::from_millis(25 * attempt as u64)).await;
+            }
+            Err(error) if is_connection_teardown(&error) => {
+                panic!(
+                    "read response after {MAX_ATTEMPTS} attempts ({:?}): {error}",
+                    error.kind()
+                );
+            }
+            Err(error) => panic!("read response: {error}"),
+        }
     }
+
+    unreachable!("the bounded retry loop always returns or panics")
 }
 
 async fn http_post_once(
@@ -77,15 +90,149 @@ async fn http_post_once(
     stream.flush().await?;
 
     let mut raw = Vec::new();
-    stream.read_to_end(&mut raw).await?;
-    let text = String::from_utf8_lossy(&raw).into_owned();
-    let status = text
-        .split_whitespace()
-        .nth(1)
+    let mut buffer = [0; 8192];
+    loop {
+        match stream.read(&mut buffer).await {
+            Ok(0) => break,
+            Ok(read) => raw.extend_from_slice(&buffer[..read]),
+            Err(error) if is_connection_teardown(&error) && http_response_is_complete(&raw) => break,
+            Err(error) => return Err(error),
+        }
+    }
+    let (status, body) = parse_http_response(&raw)?;
+    Ok((status, String::from_utf8_lossy(&body).into_owned()))
+}
+
+/// A reset after the whole framed response arrived is equivalent to EOF for this client.
+fn http_response_is_complete(raw: &[u8]) -> bool {
+    let Some((headers, body)) = response_parts(raw) else {
+        return false;
+    };
+    match response_framing(headers) {
+        Ok(ResponseFraming::ContentLength(length)) => body.len() >= length,
+        Ok(ResponseFraming::Chunked) => decode_chunked_body(body).is_some(),
+        // A reset is not the clean EOF that frames a close-delimited body, so its completeness
+        // cannot be established from the bytes already read. Let the bounded retry handle it.
+        Ok(ResponseFraming::CloseDelimited) | Err(_) => false,
+    }
+}
+
+#[test]
+fn http_response_framing_checks_content_length_and_decodes_chunked_body() {
+    let response = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}";
+    assert!(http_response_is_complete(response));
+    assert!(!http_response_is_complete(&response[..response.len() - 1]));
+    assert!(!http_response_is_complete(b"HTTP/1.1 200 OK\r\n\r\n{}"));
+    assert!(parse_http_response(&response[..response.len() - 1]).is_err());
+
+    let chunked =
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n4;tag=test\r\nbody\r\n0;finished=true\r\nX-Trace: done\r\n\r\n";
+    assert!(http_response_is_complete(chunked));
+    let (_, body) = parse_http_response(chunked).expect("complete chunked response");
+    assert_eq!(body, b"body");
+    assert!(!http_response_is_complete(&chunked[..chunked.len() - 2]));
+
+    let chunked_without_trailers = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n";
+    assert!(http_response_is_complete(chunked_without_trailers));
+}
+
+#[derive(Clone, Copy)]
+enum ResponseFraming {
+    ContentLength(usize),
+    Chunked,
+    CloseDelimited,
+}
+
+fn response_parts(raw: &[u8]) -> Option<(&[u8], &[u8])> {
+    let header_end = raw.windows(4).position(|window| window == b"\r\n\r\n")?;
+    Some((&raw[..header_end], &raw[header_end + 4..]))
+}
+
+fn response_framing(headers: &[u8]) -> std::io::Result<ResponseFraming> {
+    let headers = String::from_utf8_lossy(headers);
+    let mut content_length = None;
+    let mut chunked = false;
+
+    for line in headers.lines().skip(1) {
+        let Some((name, value)) = line.split_once(':') else {
+            continue;
+        };
+        if name.trim().eq_ignore_ascii_case("content-length") {
+            content_length = Some(
+                value
+                    .trim()
+                    .parse::<usize>()
+                    .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?,
+            );
+        } else if name.trim().eq_ignore_ascii_case("transfer-encoding")
+            && value.split(',').any(|part| part.trim().eq_ignore_ascii_case("chunked"))
+        {
+            chunked = true;
+        }
+    }
+
+    if chunked {
+        Ok(ResponseFraming::Chunked)
+    } else if let Some(length) = content_length {
+        Ok(ResponseFraming::ContentLength(length))
+    } else {
+        Ok(ResponseFraming::CloseDelimited)
+    }
+}
+
+/// Decode one complete chunked body, including optional chunk extensions and trailers.
+fn decode_chunked_body(raw: &[u8]) -> Option<Vec<u8>> {
+    let mut decoded = Vec::new();
+    let mut cursor = 0;
+
+    loop {
+        let line_end = raw.get(cursor..)?.windows(2).position(|window| window == b"\r\n")? + cursor;
+        let line = std::str::from_utf8(raw.get(cursor..line_end)?).ok()?;
+        let size = usize::from_str_radix(line.split(';').next()?.trim(), 16).ok()?;
+        cursor = line_end + 2;
+
+        if size == 0 {
+            let trailers = raw.get(cursor..)?;
+            if trailers.starts_with(b"\r\n") {
+                return Some(decoded);
+            }
+            trailers.windows(4).position(|window| window == b"\r\n\r\n")?;
+            return Some(decoded);
+        }
+
+        let chunk_end = cursor.checked_add(size)?;
+        let chunk = raw.get(cursor..chunk_end)?;
+        let chunk_terminator_end = chunk_end.checked_add(2)?;
+        if raw.get(chunk_end..chunk_terminator_end)? != b"\r\n" {
+            return None;
+        }
+        decoded.extend_from_slice(chunk);
+        cursor = chunk_terminator_end;
+    }
+}
+
+fn parse_http_response(raw: &[u8]) -> std::io::Result<(u16, Vec<u8>)> {
+    let Some((headers, body)) = response_parts(raw) else {
+        return Err(incomplete_response_error());
+    };
+    let headers_text = String::from_utf8_lossy(headers);
+    let status = headers_text
+        .lines()
+        .next()
+        .and_then(|line| line.split_whitespace().nth(1))
         .and_then(|code| code.parse::<u16>().ok())
-        .unwrap_or_else(|| panic!("no status line in response: {text}"));
-    let body = text.split("\r\n\r\n").nth(1).unwrap_or_default().to_string();
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidData, "no HTTP status line"))?;
+
+    let body = match response_framing(headers)? {
+        ResponseFraming::ContentLength(length) => body.get(..length).ok_or_else(incomplete_response_error)?.to_vec(),
+        ResponseFraming::Chunked => decode_chunked_body(body).ok_or_else(incomplete_response_error)?,
+        ResponseFraming::CloseDelimited => body.to_vec(),
+    };
     Ok((status, body))
+}
+
+fn incomplete_response_error() -> std::io::Error {
+    std::io::Error::new(std::io::ErrorKind::ConnectionReset, "incomplete HTTP response")
 }
 
 /// Whether an I/O error is the connection being torn down rather than an answer we should trust.
