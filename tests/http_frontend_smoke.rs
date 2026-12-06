@@ -111,6 +111,8 @@ fn http_response_is_complete(raw: &[u8]) -> bool {
     match response_framing(headers) {
         Ok(ResponseFraming::ContentLength(length)) => body.len() >= length,
         Ok(ResponseFraming::Chunked) => decode_chunked_body(body).is_some(),
+        // A reset is not the clean EOF that frames a close-delimited body, so its completeness
+        // cannot be established from the bytes already read. Let the bounded retry handle it.
         Ok(ResponseFraming::CloseDelimited) | Err(_) => false,
     }
 }
@@ -129,6 +131,9 @@ fn http_response_framing_checks_content_length_and_decodes_chunked_body() {
     let (_, body) = parse_http_response(chunked).expect("complete chunked response");
     assert_eq!(body, b"body");
     assert!(!http_response_is_complete(&chunked[..chunked.len() - 2]));
+
+    let chunked_without_trailers = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n";
+    assert!(http_response_is_complete(chunked_without_trailers));
 }
 
 #[derive(Clone, Copy)]
@@ -160,7 +165,7 @@ fn response_framing(headers: &[u8]) -> std::io::Result<ResponseFraming> {
                     .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?,
             );
         } else if name.trim().eq_ignore_ascii_case("transfer-encoding")
-            && value.to_ascii_lowercase().contains("chunked")
+            && value.split(',').any(|part| part.trim().eq_ignore_ascii_case("chunked"))
         {
             chunked = true;
         }
