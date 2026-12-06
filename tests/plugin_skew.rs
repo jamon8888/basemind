@@ -13,7 +13,6 @@ use std::thread;
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use tempfile::TempDir;
 
 struct McpChild {
     child: Child,
@@ -45,8 +44,12 @@ impl McpChild {
         thread::spawn(move || {
             for line in BufReader::new(stdout).lines() {
                 match line {
-                    Ok(line) if send.send(line).is_ok() => {}
-                    _ => break,
+                    Ok(line) => {
+                        if send.send(line).is_err() {
+                            break;
+                        }
+                    }
+                    Err(_) => break,
                 }
             }
         });
