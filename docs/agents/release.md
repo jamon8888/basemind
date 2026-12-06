@@ -25,14 +25,18 @@ Read [ADR-0027](../adr/0027-single-breaking-release.md) rules 5 and 6. The gates
 harden harness — must pass on the commit you intend to release, and the owner must
 give the go-ahead. Green gates permit a release; they do not start one.
 
-One of those gates is not yet implemented. The skew check — every name in
-`TOOL_NAMES` of `plugin/hooks/session-start` advertised by the binary started
-through the plugin launcher, and each tool's example call succeeding — has no test
-anywhere in the repository. `plugin/hooks/session-start` probes that `basemind
-status` runs and reports a file count, and advertises the whole `TOOL_NAMES` list
-regardless of what the binary actually serves, so a tool that exists in neither
-list goes unannounced rather than caught. ADR-0027 requires the check before a
-release; until it exists, that gate is unmet and must be reported, not assumed.
+The plugin skew gate is `tests/plugin_skew.rs`. Run it on a Unix release build with
+`cargo test --features full --test plugin_skew`. It reads `TOOL_NAMES` from
+`plugin/hooks/session-start`, starts the binary through
+`plugin/scripts/mcp-launch.sh` using an isolated data home and temporary git
+workspace, checks that `tools/list` serves every advertised name, and calls the
+example for every advertised tool. The example map must cover the hook's full list,
+so adding a plugin tool without a working release-gate example fails the test.
+
+This runtime gate complements, rather than replaces, the Windows CI and hardening
+gates below. Run it on the exact commit intended for release; a unit test of the
+router alone does not exercise the plugin launcher or its version-matched binary
+selection.
 
 For a release whose minor component changes, confirm `RELEASE_MINOR` in
 `src/version.rs` still holds the previous minor: the bumper advances it, and that
