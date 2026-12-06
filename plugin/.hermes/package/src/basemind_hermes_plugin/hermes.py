@@ -1,6 +1,6 @@
 # AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-# Content-Hash: blake3:75ba7b50e33f091f84e25d26477f663d6bd27e75755fb08d9367ddd5d5e9f46d
-# Source-Hash: blake3:6799a792dd8f436e7dafbe1766cd06449010b1df7b7614586fd580a05b31b775
+# Content-Hash: blake3:6d87964c5d11e6c94d524882f3c1de25617f6b4af9d2affda4a454192057ab81
+# Source-Hash: blake3:41636c290be10a0abca19195317d005a41c4a77ebbf149bac517e939d1161236
 # Schema-Version: v1
 
 """Hermes Agent plugin registration for basemind.
@@ -42,8 +42,8 @@ _COMMANDS_DIR = _PKG_DIR / "commands"
 
 _DISCIPLINE = (
     "basemind is available over MCP in this session: a tree-sitter code map, git history, "
-    "document search and shared memory. Each domain is a tool; pass its operation in the required "
-    "argument is rejected and line numbers are 1-based. "
+    "document search and shared memory. Each domain is a tool; pass its operation in the required `mode` "
+    "argument; unknown arguments are rejected, and line numbers are 1-based. "
     "Prefer it over grep/read for structural and historical questions: its tools return paths, "
     "line numbers, and signatures, not file bodies, so they cost a fraction of the tokens of "
     'reading source. Default workflow: code {"mode":"outline","path":"src/store.rs"} before opening a file, '

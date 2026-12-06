@@ -1,6 +1,6 @@
 {
   "schema_version": "v1",
-  "source_hash": "blake3:6799a792dd8f436e7dafbe1766cd06449010b1df7b7614586fd580a05b31b775",
+  "source_hash": "blake3:41636c290be10a0abca19195317d005a41c4a77ebbf149bac517e939d1161236",
   "outputs": {
     ".agents/plugins/marketplace.json": {
       "content_hash": "blake3:78189fefdd8492d75281889f129959af92da377da3cb98413c3abd1b040d2691",
@@ -175,7 +175,7 @@
       "mode": "0644"
     },
     ".hermes/package/src/basemind_hermes_plugin/hermes.py": {
-      "content_hash": "blake3:75ba7b50e33f091f84e25d26477f663d6bd27e75755fb08d9367ddd5d5e9f46d",
+      "content_hash": "blake3:6d87964c5d11e6c94d524882f3c1de25617f6b4af9d2affda4a454192057ab81",
       "mode": "0644"
     },
     ".hermes/package/src/basemind_hermes_plugin/plugin.yaml": {
@@ -291,7 +291,7 @@
       "mode": "0644"
     },
     ".hermes/plugins/basemind/hermes.py": {
-      "content_hash": "blake3:75ba7b50e33f091f84e25d26477f663d6bd27e75755fb08d9367ddd5d5e9f46d",
+      "content_hash": "blake3:6d87964c5d11e6c94d524882f3c1de25617f6b4af9d2affda4a454192057ab81",
       "mode": "0644"
     },
     ".hermes/plugins/basemind/plugin.yaml": {
@@ -667,7 +667,7 @@
       "mode": "0755"
     },
     "hooks/pre-tool-guard": {
-      "content_hash": "blake3:bc25f5d2fcfe6cac232ba8e5fcb57e5d5b622d0a257c7760bbe82e31f457df15",
+      "content_hash": "blake3:45ef78d36a16e2d3b0dfca6e5fde030b3d54bab1c6f3cf07d2bb15728355bd99",
       "mode": "0755"
     },
     "hooks/run-hook.cmd": {

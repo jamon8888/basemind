@@ -37,8 +37,8 @@ _COMMANDS_DIR = _PKG_DIR / "commands"
 
 _DISCIPLINE = (
     "basemind is available over MCP in this session: a tree-sitter code map, git history, "
-    "document search and shared memory. Each domain is a tool; pass its operation in the required "
-    "argument is rejected and line numbers are 1-based. "
+    "document search and shared memory. Each domain is a tool; pass its operation in the required `mode` "
+    "argument; unknown arguments are rejected, and line numbers are 1-based. "
     "Prefer it over grep/read for structural and historical questions: its tools return paths, "
     "line numbers, and signatures, not file bodies, so they cost a fraction of the tokens of "
     'reading source. Default workflow: code {"mode":"outline","path":"src/store.rs"} before opening a file, '
