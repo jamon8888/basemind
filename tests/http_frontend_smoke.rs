@@ -45,16 +45,29 @@ fn encode_root(path: &std::path::Path) -> String {
     path.to_string_lossy().replace('\\', "/").replace('/', "%2F")
 }
 
-/// One HTTP/1.1 POST over loopback, returning `(status_code, body)`. `Connection: close` lets us
-/// read the body to EOF without parsing `Content-Length`.
+/// One HTTP/1.1 POST over loopback, returning `(status_code, body)`. The client accepts EOF or a
+/// reset after a complete framed response, and makes a small bounded retry for an incomplete
+/// connection teardown.
 async fn http_post(addr: &str, target: &str, body: &[u8], extra_headers: &[(&str, &str)]) -> (u16, String) {
-    match http_post_once(addr, target, body, extra_headers).await {
-        Ok(response) => response,
-        Err(error) if is_connection_teardown(&error) => http_post_once(addr, target, body, extra_headers)
-            .await
-            .unwrap_or_else(|retry| panic!("read response (after retrying a {:?}): {retry}", error.kind())),
-        Err(error) => panic!("read response: {error}"),
+    const MAX_ATTEMPTS: usize = 3;
+
+    for attempt in 1..=MAX_ATTEMPTS {
+        match http_post_once(addr, target, body, extra_headers).await {
+            Ok(response) => return response,
+            Err(error) if is_connection_teardown(&error) && attempt < MAX_ATTEMPTS => {
+                tokio::time::sleep(Duration::from_millis(25 * attempt as u64)).await;
+            }
+            Err(error) if is_connection_teardown(&error) => {
+                panic!(
+                    "read response after {MAX_ATTEMPTS} attempts ({:?}): {error}",
+                    error.kind()
+                );
+            }
+            Err(error) => panic!("read response: {error}"),
+        }
     }
+
+    unreachable!("the bounded retry loop always returns or panics")
 }
 
 async fn http_post_once(
@@ -77,7 +90,15 @@ async fn http_post_once(
     stream.flush().await?;
 
     let mut raw = Vec::new();
-    stream.read_to_end(&mut raw).await?;
+    let mut buffer = [0; 8192];
+    loop {
+        match stream.read(&mut buffer).await {
+            Ok(0) => break,
+            Ok(read) => raw.extend_from_slice(&buffer[..read]),
+            Err(error) if is_connection_teardown(&error) && http_response_is_complete(&raw) => break,
+            Err(error) => return Err(error),
+        }
+    }
     let text = String::from_utf8_lossy(&raw).into_owned();
     let status = text
         .split_whitespace()
@@ -86,6 +107,40 @@ async fn http_post_once(
         .unwrap_or_else(|| panic!("no status line in response: {text}"));
     let body = text.split("\r\n\r\n").nth(1).unwrap_or_default().to_string();
     Ok((status, body))
+}
+
+/// A reset after the whole framed response arrived is equivalent to EOF for this client.
+fn http_response_is_complete(raw: &[u8]) -> bool {
+    let Some(header_end) = raw.windows(4).position(|window| window == b"\r\n\r\n") else {
+        return false;
+    };
+    let body_start = header_end + 4;
+    let headers = String::from_utf8_lossy(&raw[..header_end]);
+
+    for line in headers.lines().skip(1) {
+        let Some((name, value)) = line.split_once(':') else {
+            continue;
+        };
+        if name.trim().eq_ignore_ascii_case("content-length") {
+            let Ok(content_length) = value.trim().parse::<usize>() else {
+                return false;
+            };
+            return raw.len() >= body_start.saturating_add(content_length);
+        }
+        if name.trim().eq_ignore_ascii_case("transfer-encoding") && value.to_ascii_lowercase().contains("chunked") {
+            return raw[body_start..].ends_with(b"0\r\n\r\n");
+        }
+    }
+
+    false
+}
+
+#[test]
+fn http_response_is_complete_checks_the_framed_body() {
+    let response = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}";
+    assert!(http_response_is_complete(response));
+    assert!(!http_response_is_complete(&response[..response.len() - 1]));
+    assert!(!http_response_is_complete(b"HTTP/1.1 200 OK\r\n\r\n{}"));
 }
 
 /// Whether an I/O error is the connection being torn down rather than an answer we should trust.
