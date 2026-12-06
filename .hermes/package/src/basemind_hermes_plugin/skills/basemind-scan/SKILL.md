@@ -9,8 +9,8 @@ metadata:
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:1898a7b38358c8c7617db84e2efc404ed24c59c32a6c8675bff1b1cba0957e1f
-Source-Hash: blake3:0e441f01635d6f08dbd6e653377189bbd89f0acc83ec3a8cb39f4fc7c09c32da
+Content-Hash: blake3:a353ad2b64ec56bf2ecf690af06f37fe69f0fdf2b75acffc9cd0021f0f27624b
+Source-Hash: blake3:e74b0f6dacb4c28fdeb740b709895cfeefc571a701b35afa720db8f2801ef344
 Schema-Version: v1
 -->
 
@@ -53,13 +53,13 @@ use it first: a bare `basemind` from `PATH` can be a different version over the 
 - The scan writes the content-addressed blob store + Fjall inverted index into the machine-global
   cache (never inside the repo). Seconds for small repos; ~22 s for an ~80k-file TypeScript monorepo.
 - The code map holds code only. Markdown, JSON, YAML, TOML, XML, CSV, INI and similar prose/config/data
-  files go to the document tier instead (chunked, searchable with `docs_search`; they never appear
-  in `code_symbols`, `code_outline` or `code_grep`; `find_files` lists them). Anything that is neither code nor an
+  files go to the document tier instead (chunked, searchable with `memory:documents`; they never appear
+  in `code:symbols`, `code:outline` or `code:grep`; `code:find` lists them). Anything that is neither code nor an
   extractable document is **skipped**, not counted as a failure. Existing indexes migrate on the
   next scan, which also reclaims stale blobs (`cleanup: reclaimed N orphaned blob(s)`).
 - If a `basemind serve` MCP server is already running for this repo it holds the store lock, so a
   CLI `scan` will fail with a lock error. Use `basemind rescan [path…]` (the CLI forwards to the running daemon) or
-  `index_rescan {}` over MCP instead; the lock error exits with code 3.
+  `admin {"mode":"rescan"}` over MCP instead; the lock error exits with code 3.
 - **Indexing directories outside the repo** — set `scan.extra_roots` in the repo-root `basemind.toml`
   to a list of absolute paths (e.g. a Bazel external repo cache) to index them alongside the repo.
   This needs `BASEMIND_ALLOW_EXTRA_ROOTS` in the environment that launches basemind (`1`, or a

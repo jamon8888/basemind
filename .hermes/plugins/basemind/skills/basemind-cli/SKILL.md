@@ -9,16 +9,16 @@ metadata:
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:d40ee294a62f6353280fbb1a93df3d74ef311fbbb12e9b98eb1ab66002990671
-Source-Hash: blake3:0e441f01635d6f08dbd6e653377189bbd89f0acc83ec3a8cb39f4fc7c09c32da
+Content-Hash: blake3:5320fe6937f8727835f4bb3b71d71d1db812d0c8686f246cceba8d8e1a0bf4a5
+Source-Hash: blake3:e74b0f6dacb4c28fdeb740b709895cfeefc571a701b35afa720db8f2801ef344
 Schema-Version: v1
 -->
 
 # basemind CLI — the scriptable interface
 
 basemind has two equally-weighted surfaces: MCP (interactive tool calls) and CLI (scriptable commands).
-Every MCP tool has a CLI command that runs the same body (`code_grep` is `basemind code grep`,
-`git_log` is `basemind git log`, `index_status` is `basemind status`); the CLI adds shorthands and a
+Every MCP tool has a CLI command that runs the same body (`code:grep` is `basemind code grep`,
+`git:<mode>` is `basemind git log`, `admin:status` is `basemind status`); the CLI adds shorthands and a
 few administrative commands that have no MCP tool. They share the same machine-global cache (Linux `~/.local/share/basemind/`, macOS
 `~/Library/Application Support/basemind/`; override `BASEMIND_DATA_HOME`) and are safe to run
 alongside each other. Reach for the CLI
