@@ -376,9 +376,23 @@ jobs:
           echo "scan completed inside a 1 GiB ceiling"
 
   hardening:
-    name: hardening harness (nightly)
+    name: hardening harness (nightly) / ${{ matrix.shard }}
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - shard: small-repos
+            repos: ripgrep ripgrep-shallow
+          - shard: tokio-typescript
+            repos: tokio typescript
+          - shard: react-django
+            repos: react django
+          - shard: requests-gin
+            repos: requests gin
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -389,11 +403,11 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - name: run harden.sh
-        run: ./scripts/harden.sh
+        run: ./scripts/harden.sh ${{ matrix.repos }}
 
       - name: upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: harden-results
+          name: harden-results-${{ matrix.shard }}
           path: /tmp/basemind-harden/results.ndjson
