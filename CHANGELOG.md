@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Windows setup installers now use the documented `.exe` artifact name without a duplicate extension.
 - `redact_text` NER now accepts a per-call `ner_time_budget_secs` (CLI:
   `--ner-time-budget-secs`, default 600, capped at 3600) and reports planned
   and completed window counts plus a distinct `ner_budget_exceeded` reason when
