@@ -72,6 +72,9 @@ AR701 = "info"
 # Generated Cursor marketplace hooks share the Claude-compatible plugin file shape; verify the
 # generated bundle separately rather than parsing it as Cursor project settings.
 AR507 = "info"
+# Generated plugin bundles are versioned with the final release commit; do not block component PRs
+# on AR961 while that version sync is pending.
+AR961 = "info"
 
 # OKF context/rules link to real repository docs under docs/, which is outside the .ai-rulez
 # bundle; the links are valid in the checkout, not broken references.
