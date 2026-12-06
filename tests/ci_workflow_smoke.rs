@@ -275,6 +275,10 @@ fn hardening_harness_is_sharded_and_points_daemons_at_the_release_binary() {
         assert!(hardening.contains(repo), "the hardening matrix must include `{repo}`");
     }
     assert!(
+        hardening.contains("repos: ripgrep ripgrep-shallow"),
+        "the matrix must include ripgrep as a standalone repository"
+    );
+    assert!(
         hardening.contains("./scripts/harden.sh ${{ matrix.repos }}"),
         "each hardening shard must run its selected repositories"
     );
