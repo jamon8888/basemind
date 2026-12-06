@@ -99,48 +99,135 @@ async fn http_post_once(
             Err(error) => return Err(error),
         }
     }
-    let text = String::from_utf8_lossy(&raw).into_owned();
-    let status = text
-        .split_whitespace()
-        .nth(1)
-        .and_then(|code| code.parse::<u16>().ok())
-        .unwrap_or_else(|| panic!("no status line in response: {text}"));
-    let body = text.split("\r\n\r\n").nth(1).unwrap_or_default().to_string();
-    Ok((status, body))
+    let (status, body) = parse_http_response(&raw)?;
+    Ok((status, String::from_utf8_lossy(&body).into_owned()))
 }
 
 /// A reset after the whole framed response arrived is equivalent to EOF for this client.
 fn http_response_is_complete(raw: &[u8]) -> bool {
-    let Some(header_end) = raw.windows(4).position(|window| window == b"\r\n\r\n") else {
+    let Some((headers, body)) = response_parts(raw) else {
         return false;
     };
-    let body_start = header_end + 4;
-    let headers = String::from_utf8_lossy(&raw[..header_end]);
+    match response_framing(headers) {
+        Ok(ResponseFraming::ContentLength(length)) => body.len() >= length,
+        Ok(ResponseFraming::Chunked) => decode_chunked_body(body).is_some(),
+        Ok(ResponseFraming::CloseDelimited) | Err(_) => false,
+    }
+}
+
+#[test]
+fn http_response_framing_checks_content_length_and_decodes_chunked_body() {
+    let response = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}";
+    assert!(http_response_is_complete(response));
+    assert!(!http_response_is_complete(&response[..response.len() - 1]));
+    assert!(!http_response_is_complete(b"HTTP/1.1 200 OK\r\n\r\n{}"));
+    assert!(parse_http_response(&response[..response.len() - 1]).is_err());
+
+    let chunked =
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n4;tag=test\r\nbody\r\n0;finished=true\r\nX-Trace: done\r\n\r\n";
+    assert!(http_response_is_complete(chunked));
+    let (_, body) = parse_http_response(chunked).expect("complete chunked response");
+    assert_eq!(body, b"body");
+    assert!(!http_response_is_complete(&chunked[..chunked.len() - 2]));
+}
+
+#[derive(Clone, Copy)]
+enum ResponseFraming {
+    ContentLength(usize),
+    Chunked,
+    CloseDelimited,
+}
+
+fn response_parts(raw: &[u8]) -> Option<(&[u8], &[u8])> {
+    let header_end = raw.windows(4).position(|window| window == b"\r\n\r\n")?;
+    Some((&raw[..header_end], &raw[header_end + 4..]))
+}
+
+fn response_framing(headers: &[u8]) -> std::io::Result<ResponseFraming> {
+    let headers = String::from_utf8_lossy(headers);
+    let mut content_length = None;
+    let mut chunked = false;
 
     for line in headers.lines().skip(1) {
         let Some((name, value)) = line.split_once(':') else {
             continue;
         };
         if name.trim().eq_ignore_ascii_case("content-length") {
-            let Ok(content_length) = value.trim().parse::<usize>() else {
-                return false;
-            };
-            return raw.len() >= body_start.saturating_add(content_length);
-        }
-        if name.trim().eq_ignore_ascii_case("transfer-encoding") && value.to_ascii_lowercase().contains("chunked") {
-            return raw[body_start..].ends_with(b"0\r\n\r\n");
+            content_length = Some(
+                value
+                    .trim()
+                    .parse::<usize>()
+                    .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?,
+            );
+        } else if name.trim().eq_ignore_ascii_case("transfer-encoding")
+            && value.to_ascii_lowercase().contains("chunked")
+        {
+            chunked = true;
         }
     }
 
-    false
+    if chunked {
+        Ok(ResponseFraming::Chunked)
+    } else if let Some(length) = content_length {
+        Ok(ResponseFraming::ContentLength(length))
+    } else {
+        Ok(ResponseFraming::CloseDelimited)
+    }
 }
 
-#[test]
-fn http_response_is_complete_checks_the_framed_body() {
-    let response = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}";
-    assert!(http_response_is_complete(response));
-    assert!(!http_response_is_complete(&response[..response.len() - 1]));
-    assert!(!http_response_is_complete(b"HTTP/1.1 200 OK\r\n\r\n{}"));
+/// Decode one complete chunked body, including optional chunk extensions and trailers.
+fn decode_chunked_body(raw: &[u8]) -> Option<Vec<u8>> {
+    let mut decoded = Vec::new();
+    let mut cursor = 0;
+
+    loop {
+        let line_end = raw.get(cursor..)?.windows(2).position(|window| window == b"\r\n")? + cursor;
+        let line = std::str::from_utf8(raw.get(cursor..line_end)?).ok()?;
+        let size = usize::from_str_radix(line.split(';').next()?.trim(), 16).ok()?;
+        cursor = line_end + 2;
+
+        if size == 0 {
+            let trailers = raw.get(cursor..)?;
+            if trailers.starts_with(b"\r\n") {
+                return Some(decoded);
+            }
+            trailers.windows(4).position(|window| window == b"\r\n\r\n")?;
+            return Some(decoded);
+        }
+
+        let chunk_end = cursor.checked_add(size)?;
+        let chunk = raw.get(cursor..chunk_end)?;
+        let chunk_terminator_end = chunk_end.checked_add(2)?;
+        if raw.get(chunk_end..chunk_terminator_end)? != b"\r\n" {
+            return None;
+        }
+        decoded.extend_from_slice(chunk);
+        cursor = chunk_terminator_end;
+    }
+}
+
+fn parse_http_response(raw: &[u8]) -> std::io::Result<(u16, Vec<u8>)> {
+    let Some((headers, body)) = response_parts(raw) else {
+        return Err(incomplete_response_error());
+    };
+    let headers_text = String::from_utf8_lossy(headers);
+    let status = headers_text
+        .lines()
+        .next()
+        .and_then(|line| line.split_whitespace().nth(1))
+        .and_then(|code| code.parse::<u16>().ok())
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidData, "no HTTP status line"))?;
+
+    let body = match response_framing(headers)? {
+        ResponseFraming::ContentLength(length) => body.get(..length).ok_or_else(incomplete_response_error)?.to_vec(),
+        ResponseFraming::Chunked => decode_chunked_body(body).ok_or_else(incomplete_response_error)?,
+        ResponseFraming::CloseDelimited => body.to_vec(),
+    };
+    Ok((status, body))
+}
+
+fn incomplete_response_error() -> std::io::Error {
+    std::io::Error::new(std::io::ErrorKind::ConnectionReset, "incomplete HTTP response")
 }
 
 /// Whether an I/O error is the connection being torn down rather than an answer we should trust.
