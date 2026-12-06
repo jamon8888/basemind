@@ -214,7 +214,7 @@ try {
   if ($size -lt 100KB) {
     throw "Installer is suspiciously small ($size bytes): $outExe"
   }
-  Write-Host "✓ Created $outExe ($size bytes, PE/MZ verified)"
+  Write-Host "Created $outExe ($size bytes, PE/MZ verified)"
 }
 finally {
   Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue

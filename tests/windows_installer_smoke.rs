@@ -39,6 +39,10 @@ fn installer_sources_exist() {
 fn build_driver_produces_both_named_artifacts() {
     let ps1 = read("installer/windows/build-installer.ps1");
     let sh = read("installer/windows/build-installers.sh");
+    assert!(
+        ps1.is_ascii(),
+        "build-installer.ps1 must stay ASCII because Windows PowerShell 5.1 reads UTF-8 without a BOM as ANSI"
+    );
     // The build driver composes names from the triple + variant; the wrapper
     // asserts the exact literal names afterwards.
     assert!(
