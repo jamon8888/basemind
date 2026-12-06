@@ -51,9 +51,7 @@ run = ["python3 scripts/sync_plugin_version.py", "bash scripts/sync-plugin-skill
 
 [tasks."plugin:test"]
 description = "Exercise archive, public export, and actual CLI integration contracts"
-run = [
-  "uv run --no-project --with pytest --with mcp==1.28.1 python -m pytest scripts/tests pip-package-hermes/tests",
-]
+run = ["uv run --no-project --with pytest --with mcp==1.28.1 python -m pytest scripts/tests pip-package-hermes/tests"]
 
 [tasks."plugin:verify"]
 description = "Verify native plugin and public export freshness"
