@@ -23,3 +23,6 @@ AR701 = "info"
 AR703 = "info"
 AR801 = "info"
 AR602 = "info"
+# The generated marketplace hook bundle is checked by `ai-rulez verify --plugin`.
+AR507 = "info"
+AR961 = "info"

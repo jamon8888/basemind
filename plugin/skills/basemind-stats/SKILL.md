@@ -9,8 +9,8 @@ metadata:
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:f7680692895035abd9d4c9ebfb25d675d32d848d713e059aa5ce0355a5bcaf30
-Source-Hash: blake3:137d075a4c87cb9f185673cfeb2af2bacc5abb309a247a45d3d3dcb1d1460ba6
+Content-Hash: blake3:2ef1c341183f5847fc1c978cdf77d1f6a15cd5fb1a925773a92a9eb89599500e
+Source-Hash: blake3:41636c290be10a0abca19195317d005a41c4a77ebbf149bac517e939d1161236
 Schema-Version: v1
 -->
 
@@ -35,9 +35,9 @@ stats", or invokes `/bm-stats` directly. This skill is strictly user-invoked —
 
    ```text
    ## basemind activity (today)
-   - **N tool calls** ; top tools: code_outline (18), code_symbols (12), …
+   - **N tool calls** ; top tools: code:outline (18), code:symbols (12), …
    - **~K tokens saved** vs grep + Read baseline
-   - recent: code_outline (4ms, 312B), code_symbols (2ms, 180B), …
+   - recent: code:outline (4ms, 312B), code:symbols (2ms, 180B), …
    ```
 
 3. If `total_calls` is 0, say so plainly ("no basemind activity in the window yet").
@@ -62,6 +62,6 @@ response and call out which tools fall into which bucket. The estimator lives in
 - Don't auto-display the dashboard at the start of every conversation. This skill
   is strictly user-invoked.
 - Don't pad missing data. If `recent` is empty, say so; don't invent example rows.
-- Rows are keyed by tool name (`code_grep`, `git_log`). A log written by an older version also
+- Rows are keyed by tool name (`code:grep`, `git:<mode>`). A log written by an older version also
   holds `code:outline`-style keys; report them as they appear.
 - Don't claim a token-savings number without the disclosure sentence.

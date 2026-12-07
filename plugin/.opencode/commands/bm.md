@@ -6,8 +6,8 @@ name: bm
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:5b7e95344c19c1efbb1164813559745920a36effe1d1d82953c3d9c0f8cd2a47
-Source-Hash: blake3:137d075a4c87cb9f185673cfeb2af2bacc5abb309a247a45d3d3dcb1d1460ba6
+Content-Hash: blake3:a4cae40ce134176c586a8b248fb34523ddf3746a519251d8be82fde9daa14331
+Source-Hash: blake3:41636c290be10a0abca19195317d005a41c4a77ebbf149bac517e939d1161236
 Schema-Version: v1
 -->
 
@@ -33,20 +33,20 @@ Route the question to the tool that answers it directly:
 
 | Example question | Tool |
 |---|---|
-| "Where is X defined?" | `code_symbols {"name":"MapCache"}` |
-| "What calls X?" | `code_refs {"name":"process_file"}`; add `"path"` to pin one definition |
-| "What's the shape of this file?" | `code_outline {"path":"src/scanner.rs"}` |
-| "Show me that function" | `code_read {"path":"src/scanner.rs","symbol":"process_file"}` |
-| "Where does this string appear?" | `code_grep {"pattern":"cache_root("}` (add `"regex":true` for a regex) |
-| "Which file is named like X?" | `find_files {"query":"readme"}` |
-| "What changed recently?" | `git_log {}`; `{"path":"src/scanner.rs"}` for one file; add `"symbol"` for one symbol |
-| "Who last touched this?" | `git_blame {"path":"src/scanner.rs"}`; add `"symbol"` or `"line"` + `"end_line"` |
-| "What's dirty, or what changed between revisions?" | `git_diff {}` / `git_diff {"path":"src/scanner.rs","from":"HEAD~1","to":"HEAD"}` |
+| "Where is X defined?" | `code {"mode":"symbols","name":"MapCache"}` |
+| "What calls X?" | `code {"mode":"references","name":"process_file"}`; add `"path"` to pin one definition |
+| "What's the shape of this file?" | `code {"mode":"outline","path":"src/scanner.rs"}` |
+| "Show me that function" | `code {"mode":"expand","path":"src/scanner.rs","name":"process_file"}` |
+| "Where does this string appear?" | `code {"mode":"grep","pattern":"cache_root("}` (add `"regex":true` for a regex) |
+| "Which file is named like X?" | `code {"mode":"find","query":"readme"}` |
+| "What changed recently?" | `git {"mode":"recent"}`; `git {"mode":"touching","path":"src/scanner.rs"}` for one file |
+| "Who last touched this?" | `git {"mode":"blame","path":"src/scanner.rs"}`; `git {"mode":"blame_symbol","path":"src/scanner.rs","name":"process_file"}` |
+| "What's dirty, or what changed between revisions?" | `git {"mode":"status"}` / `git {"mode":"diff","path":"src/scanner.rs","rev_old":"HEAD~1","rev_new":"HEAD"}` |
 | "Where's the churn?" | CLI only: `basemind git churn` |
-| "Search PDFs/docs in the repo by meaning?" | `docs_search {"query":"how releases are versioned"}` |
-| "Recall something remembered earlier?" | `memory_search {"query":"token rotation"}`, or `{"key":"…"}` / `{"prefix":"…"}` |
-| "Remember this for later sessions?" | `memory_save {"key":"decision/x","value":"…"}` (delete: `basemind memory delete <key>`) |
-| "Refresh the index after editing code?" | `index_rescan {"paths":["src/scanner.rs"]}` |
+| "Search PDFs/docs in the repo by meaning?" | `memory {"mode":"documents","query":"how releases are versioned"}` |
+| "Recall something remembered earlier?" | `memory {"mode":"search","query":"token rotation"}`, or `{"key":"…"}` / `{"prefix":"…"}` |
+| "Remember this for later sessions?" | `memory {"mode":"put","key":"decision/x","value":"…"}` (delete: `basemind memory delete <key>`) |
+| "Refresh the index after editing code?" | `admin {"mode":"rescan","paths":["src/scanner.rs"]}` |
 
 ## Notes
 

@@ -9,8 +9,8 @@ metadata:
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:b0de18f0091cabff22c1b5899b4b4131c12da5d287d4b7982eac905c11abc00b
-Source-Hash: blake3:137d075a4c87cb9f185673cfeb2af2bacc5abb309a247a45d3d3dcb1d1460ba6
+Content-Hash: blake3:ecb7fc5081b4291793e76ac603f208c7bd7863a014431a4223d01dc84ace95f8
+Source-Hash: blake3:41636c290be10a0abca19195317d005a41c4a77ebbf149bac517e939d1161236
 Schema-Version: v1
 -->
 
@@ -40,12 +40,12 @@ basemind status
 - Errors / "no index" / `file_count: 0` with blobs present → the index is missing or lost. Build
   it: `basemind scan` (see the `basemind-scan` skill / `/bm-scan`).
 - Healthy `file_count` → the index is fine; the problem is the server connection (step 4).
-- `code_outline` says a README, JSON, YAML or TOML file "is a document, not code" → expected, not a
-  fault. Use `docs_search {"query":"…"}` (or Read the file).
-- A tool result with `isError` names its own fix: follow it (`index_rescan`, `find_files`, the
+- `code:outline` says a README, JSON, YAML or TOML file "is a document, not code" → expected, not a
+  fault. Use `memory {"mode":"documents","query":"…"}` (or Read the file).
+- A tool result with `isError` names its own fix: follow it (`admin:rescan`, `code:find`, the
   missing Cargo feature) before diagnosing further.
 - A `notice` of `warming_up` / `building_index` means the index is still loading: wait and retry
-  (`index_status {}` reports the scan state, plus `cache_dir`, this workspace's cache directory,
+  (`admin {"mode":"status"}` reports the scan state, plus `cache_dir`, this workspace's cache directory,
   and `grammar_dir`, the tree-sitter grammar cache).
 
 ## 2. Is a server already running (holding the lock)?
@@ -58,7 +58,7 @@ directory under the machine-global cache (Linux `~/.local/share/basemind/`, macO
 in the repo.
 
 - If that `pid` is **alive** (`ps -p <pid>`), the server is up — use the MCP tools, and
-  `index_rescan {}` or `basemind rescan` to refresh. Don't run a CLI `scan` (it will contend on the lock and exit 3).
+  `admin {"mode":"rescan"}` or `basemind rescan` to refresh. Don't run a CLI `scan` (it will contend on the lock and exit 3).
 - If that `pid` is **dead**, the lock is stale. The OS releases the advisory lock when a process
   dies, so a fresh `basemind scan` / `basemind serve` should just work — retry it. (You may delete
   the stale `.lock.meta` sidecar in that workspace cache dir to clear the advisory holder record.)

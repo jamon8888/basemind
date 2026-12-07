@@ -7,8 +7,8 @@ name: bm-scan
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:f41c52efc4a466e6fc1e999e9bacc8d1a13043bca05993e37d0ae2ef12d67a6c
-Source-Hash: blake3:0e441f01635d6f08dbd6e653377189bbd89f0acc83ec3a8cb39f4fc7c09c32da
+Content-Hash: blake3:42fada450a0df6de03ceba416f30a49c6f92684bc74f2d2bb2b2d58b6fd4782d
+Source-Hash: blake3:78f66ccbd48fed70b74f23ec05020af77299b49a49abcb829870a8cb9a4aab5c
 Schema-Version: v1
 -->
 
@@ -39,7 +39,7 @@ basemind scan ${ARGUMENTS:-}
 - Report files scanned / updated / skipped and elapsed time. Non-extractable files are
   **skipped**, not failures.
 - If a `basemind serve` MCP server already holds the store lock for this repo, `scan` errors on
-  the lock — use `basemind rescan [path…]` (forwards to the running daemon) or `index_rescan {}` over MCP instead (lock errors exit 3).
+  the lock — use `basemind rescan [path…]` (forwards to the running daemon) or `admin {"mode":"rescan"}` over MCP instead (lock errors exit 3).
 
 ## See also
 

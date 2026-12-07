@@ -45,19 +45,19 @@ classify_bash() {
   local cmd="$1" lead='(^|;|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?'
   if printf '%s' "${cmd}" | grep -Eq "${lead}(rg|grep|egrep|fgrep|ag|ack)([[:space:]]|\$)"; then
     bash_kind="search"
-    bash_alt='basemind code_grep {"pattern":"…"} (literal text in indexed code; add "regex":true for a regex and "path":"src/" to scope it), code_symbols {"name":"…"} for a definition or code_refs {"name":"…"} for usages; markdown, config and data files: docs_search {"query":"…"}'
+    bash_alt='basemind code {"mode":"grep","pattern":"…"} (literal text in indexed code; add "regex":true for a regex and "path_contains":"src/" to scope it), code {"mode":"symbols","name":"…"} for a definition or code {"mode":"references","name":"…"} for usages; markdown, config and data files: memory {"mode":"documents","query":"…"}'
   elif printf '%s' "${cmd}" | grep -Eq "${lead}git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+blame([[:space:]]|\$)"; then
     bash_kind="blame"
-    bash_alt='basemind git_blame {"path":"…"} (add "line" and "end_line" for a span, or "symbol" for one symbol)'
+    bash_alt='basemind git {"mode":"blame","path":"…"} (add "line" and "end_line" for a span)'
   elif printf '%s' "${cmd}" | grep -Eq "${lead}git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+log([[:space:]]|\$)"; then
     bash_kind="log"
-    bash_alt='basemind git_log {} (recent commits), git_log {"path":"…"} (commits touching a file), git_log {"query":"…"} (commit messages; "author" searches authors) or git_log {"path":"…","symbol":"…"} (one symbol)'
+    bash_alt='basemind git {"mode":"recent"}, git {"mode":"touching","path":"…"} (commits touching a file), or git {"mode":"search","pattern":"…"} (commit messages and authors)'
   elif printf '%s' "${cmd}" | grep -Eq "${lead}git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+show([[:space:]]|\$)"; then
     bash_kind="show"
-    bash_alt='basemind git_log {"rev":"…"} (one commit in full) or git_diff {"path":"…","from":"…","to":"…"} (one file between revisions)'
+    bash_alt='basemind git {"mode":"show","sha":"…"} (one commit in full) or git {"mode":"diff","path":"…","rev_old":"…","rev_new":"…"} (one file between revisions)'
   elif printf '%s' "${cmd}" | grep -Eq "${lead}find[[:space:]].*-(i?name|i?path|i?regex)([[:space:]]|\$)"; then
     bash_kind="find"
-    bash_alt='basemind find_files {"query":"…"} (fuzzy file name or path; omit "query" and pass "path_prefix" or "language" to list)'
+    bash_alt='basemind code {"mode":"find","query":"…"} (fuzzy file name or path)'
   fi
 }
 
@@ -75,18 +75,18 @@ Bash)
   ;;
 Grep)
   # The Grep tool's pattern is a regex, so the suggested call carries it verbatim with regex on.
-  grep_call='code_grep {"pattern":"…","regex":true}'
+  grep_call='code {"mode":"grep","pattern":"…","regex":true}'
   grep_pattern="$(printf '%s' "${input}" | jq -r '.tool_input.pattern // empty' 2>/dev/null || true)"
   if [ -n "${grep_pattern}" ]; then
-    grep_args="$(jq -cn --arg p "${grep_pattern}" '{pattern:$p,regex:true}' 2>/dev/null || true)"
+    grep_args="$(jq -cn --arg p "${grep_pattern}" '{mode:"grep",pattern:$p,regex:true}' 2>/dev/null || true)"
     if [ -n "${grep_args}" ]; then
-      grep_call="code_grep ${grep_args}"
+      grep_call="code ${grep_args}"
     fi
   fi
-  alt="basemind ${grep_call} (indexed code), code_symbols {\"name\":\"…\"} for a definition or code_refs {\"name\":\"…\"} for usages; markdown, config and data files: docs_search {\"query\":\"…\"}"
+  alt="basemind ${grep_call} (indexed code), code {\"mode\":\"symbols\",\"name\":\"…\"} for a definition or code {\"mode\":\"references\",\"name\":\"…\"} for usages; markdown, config and data files: memory {\"mode\":\"documents\",\"query\":\"…\"}"
   ;;
 Glob)
-  alt='basemind find_files {"query":"…"} (fuzzy file name or path; omit "query" and pass "path_prefix" or "language" to list)'
+  alt='basemind code {"mode":"find","query":"…"} (fuzzy file name or path)'
   ;;
 *)
   exit 0

@@ -37,19 +37,19 @@ _COMMANDS_DIR = _PKG_DIR / "commands"
 
 _DISCIPLINE = (
     "basemind is available over MCP in this session: a tree-sitter code map, git history, "
-    "document search and shared memory. Each job is its own tool with an exact schema; an unknown "
-    "argument is rejected and line numbers are 1-based. "
+    "document search and shared memory. Each domain is a tool; pass its operation in the required `mode` "
+    "argument; unknown arguments are rejected, and line numbers are 1-based. "
     "Prefer it over grep/read for structural and historical questions: its tools return paths, "
     "line numbers, and signatures, not file bodies, so they cost a fraction of the tokens of "
-    'reading source. Default workflow: code_outline {"path":"src/store.rs"} before opening a file, '
-    'then code_read {"path":"src/store.rs","symbol":"open"} for only the body you need; '
-    'code_symbols {"name":"open_store"} instead of grep for a definition; '
-    'code_refs {"name":"open_store"} instead of grepping call sites; '
-    'code_grep {"pattern":"cache_root("} instead of shelling out to ripgrep; '
-    'find_files {"query":"readme"} to locate a file; git_log {}, git_blame {"path":"src/store.rs"} '
-    "and git_diff {} instead of git log, blame, status and diff; "
-    'docs_search {"query":"how releases are versioned"} for markdown, config, data and PDF files '
-    "(the code tools cover code only); index_rescan {} after edits instead of reconnecting. "
+    'reading source. Default workflow: code {"mode":"outline","path":"src/store.rs"} before opening a file, '
+    'then code {"mode":"expand","path":"src/store.rs","name":"open"} for only the body you need; '
+    'code {"mode":"symbols","name":"open_store"} instead of grep for a definition; '
+    'code {"mode":"references","name":"open_store"} instead of grepping call sites; '
+    'code {"mode":"grep","pattern":"cache_root("} instead of shelling out to ripgrep; '
+    'code {"mode":"find","query":"readme"} to locate a file; git {"mode":"recent"}, git {"mode":"blame","path":"src/store.rs"} '
+    "and git {\"mode\":\"status\"} instead of git log, blame, status and diff; "
+    'memory {"mode":"documents","query":"how releases are versioned"} for markdown, config, data and PDF files '
+    "(the code tools cover code only); admin {\"mode\":\"rescan\"} after edits instead of reconnecting. "
     "Do not re-read a file basemind already mapped."
 )
 
@@ -297,21 +297,10 @@ PLUGIN_NAME = "basemind"
 CLI_COMMAND = "basemind"
 SERVER_ARGUMENTS = ["serve"]
 TOOL_NAMES = [
-    "code_outline",
-    "code_symbols",
-    "code_read",
-    "code_grep",
-    "code_search",
-    "code_refs",
-    "find_files",
-    "docs_search",
-    "git_log",
-    "git_blame",
-    "git_diff",
-    "memory_save",
-    "memory_search",
-    "index_status",
-    "index_rescan",
+    "code",
+    "git",
+    "memory",
+    "admin",
     "agents",
 ]
 DISCOVERY_TOOL = "list_tools"

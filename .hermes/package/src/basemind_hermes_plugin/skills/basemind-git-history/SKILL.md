@@ -9,15 +9,15 @@ metadata:
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:8eec70ca41681fc176f9cc3f123ab15208ffd7b998fa8f13ed711ad3f9499076
-Source-Hash: blake3:0e441f01635d6f08dbd6e653377189bbd89f0acc83ec3a8cb39f4fc7c09c32da
+Content-Hash: blake3:97587806bdc7e05ce7b991f0555eded4203106d3635b6a92f2cd801a47201bc2
+Source-Hash: blake3:78f66ccbd48fed70b74f23ec05020af77299b49a49abcb829870a8cb9a4aab5c
 Schema-Version: v1
 -->
 
 # basemind-git-history — git history over the index
 
 basemind indexes git history and resolves blame and diffs at **symbol** resolution, backed by a
-`gix` history index. Three tools cover it: `git_log`, `git_blame` and `git_diff`. They return
+`gix` history index. Three tools cover it: `git:<mode>`, `git:blame` and `git:diff`. They return
 commits, authors, paths, and line/symbol attributions, structured and capped, for a fraction of
 the cost of parsing `git log` / `git blame` output.
 
@@ -29,21 +29,21 @@ the question (staging, rebasing, anything that mutates history).
 
 | Question | MCP call | CLI |
 |---|---|---|
-| "What changed recently?" | `git_log {}` | `basemind git log` |
-| "Which commits touched file F?" | `git_log {"path":"src/store.rs","limit":5}` | `basemind git log --path src/store.rs --limit 5` |
-| "Which commits touched a directory?" | `git_log {"path":"src/mcp/"}` | `basemind git log --path src/mcp/` |
-| "Which commit mentions X?" | `git_log {"query":"fix race"}` | `basemind git log --query "fix race"` |
-| "What did this author commit?" | `git_log {"author":"ada"}` | `basemind git log --author ada` |
-| "When did symbol X change?" | `git_log {"path":"src/store.rs","symbol":"open"}` | `basemind git log --path src/store.rs --symbol open` |
-| "Show one commit in full" | `git_log {"rev":"HEAD~1"}` | `basemind git log --rev HEAD~1` |
-| "Who wrote this file's lines?" | `git_blame {"path":"src/store.rs"}` | `basemind git blame src/store.rs` |
-| "Who wrote these lines?" | `git_blame {"path":"src/store.rs","line":120,"end_line":160}` | `basemind git blame src/store.rs --line 120 --end-line 160` |
-| "Who wrote this symbol?" | `git_blame {"path":"src/store.rs","symbol":"open"}` | `basemind git blame src/store.rs --symbol open` |
-| "What's dirty in the working tree?" | `git_diff {}` | `basemind git diff` |
-| "What did I change in file F?" | `git_diff {"path":"src/store.rs"}` | `basemind git diff src/store.rs` |
-| "Diff a file between revisions?" | `git_diff {"path":"src/store.rs","from":"HEAD~1","to":"HEAD"}` | `basemind git diff src/store.rs --from HEAD~1 --to HEAD` |
-| "What symbols were added or removed?" | `git_diff {"path":"src/store.rs","from":"HEAD~5","structural":true}` | `basemind git diff src/store.rs --from HEAD~5 --structural` |
-| "What's HEAD / branch?" | `index_status {}` | `basemind status` |
+| "What changed recently?" | `git {"mode":"recent"}` | `basemind git log` |
+| "Which commits touched file F?" | `git {"mode":"touching","path":"src/store.rs","limit":5}` | `basemind git log --path src/store.rs --limit 5` |
+| "Which commits touched a directory?" | `git {"mode":"touching","path":"src/mcp/"}` | `basemind git log --path src/mcp/` |
+| "Which commit mentions X?" | `git {"mode":"search","pattern":"fix race"}` | `basemind git log --query "fix race"` |
+| "What did this author commit?" | `git {"mode":"search","pattern":"ada","field":"author"}` | `basemind git log --author ada` |
+| "When did symbol X change?" | `git {"mode":"symbol_history","path":"src/store.rs","name":"open"}` | `basemind git log --path src/store.rs --symbol open` |
+| "Show one commit in full" | `git {"mode":"show","sha":"HEAD~1"}` | `basemind git log --rev HEAD~1` |
+| "Who wrote this file's lines?" | `git {"mode":"blame","path":"src/store.rs"}` | `basemind git blame src/store.rs` |
+| "Who wrote these lines?" | `git {"mode":"blame","path":"src/store.rs","line_start":120,"line_end":160}` | `basemind git blame src/store.rs --line 120 --end-line 160` |
+| "Who wrote this symbol?" | `git {"mode":"blame_symbol","path":"src/store.rs","name":"open"}` | `basemind git blame src/store.rs --symbol open` |
+| "What's dirty in the working tree?" | `git {"mode":"status"}` | `basemind git status` |
+| "What did I change in file F?" | `git {"mode":"diff","path":"src/store.rs"}` | `basemind git diff src/store.rs` |
+| "Diff a file between revisions?" | `git {"mode":"diff","path":"src/store.rs","rev_old":"HEAD~1","rev_new":"HEAD"}` | `basemind git diff src/store.rs --from HEAD~1 --to HEAD` |
+| "What symbols were added or removed?" | `git {"mode":"diff_outline","path":"src/store.rs","rev":"HEAD~5"}` | `basemind git diff src/store.rs --from HEAD~5 --structural` |
+| "What's HEAD / branch?" | `admin {"mode":"status"}` | `basemind status` |
 | "Where's the churn?" | CLI only | `basemind git churn` |
 | "Commits whose changed paths match a regex?" | CLI only | `basemind git by-path <regex>` |
 
@@ -54,15 +54,15 @@ The CLI also keeps shorthands: `git recent`, `git touching <path>`, `git search 
 ## Examples
 
 ```text
-git_log {"limit":5}
+git {"mode":"recent","limit":5}
 → 612df7e chore(release): v0.15.0
   1779b99 fix(git-history,serve): address code-review findings
   ...
 
-git_blame {"path":"src/scanner.rs","symbol":"process_file"}
+git {"mode":"blame_symbol","path":"src/scanner.rs","name":"process_file"}
 → per-line authorship of that function's span
 
-git_diff {"path":"src/mcp/tools.rs","from":"HEAD~5","structural":true}
+git {"mode":"diff_outline","path":"src/mcp/tools.rs","rev":"HEAD~5"}
 → + search_history (function)  - old_helper (function)
 ```
 
@@ -72,38 +72,38 @@ git_diff {"path":"src/mcp/tools.rs","from":"HEAD~5","structural":true}
   they answer with an error result saying so.
 - History queries are indexed: commits touching a path resolve in tens of microseconds vs a live
   walk. The index auto-builds on first use and is a fraction of the size of `.git`.
-- `git_log` with no arguments is a recency window; use `query` or `author` to find a commit
+- `git:<mode>` with no arguments is a recency window; use `query` or `author` to find a commit
   arbitrarily far back. `symbol` needs `path`. `limit` defaults to 20 and caps at 100, and
   `limit: 0` is refused. A `path` that no commit reachable from HEAD touches and that is not on
   disk is an error, for a file and for a directory.
-- `git_log` with `path` + `symbol` reads one window of the commits touching the file per page.
+- `git:<mode>` with `path` + `symbol` reads one window of the commits touching the file per page.
   When older commits remain the page returns `next_cursor`, and says `truncated_reason: "window"`
   when it is short or empty: follow the cursor until it is absent to reach every change back to
   the introduction. A symbol the working tree no longer defines still has its history read. A
   name no commit inspected so far defines either is named in `unmatched` (with the names the file
   does define) on each empty page, and is an error on the last page.
-- `git_log` with a directory `path` (one ending in `/`) pages the same way, 200 commits per page:
+- `git:<mode>` with a directory `path` (one ending in `/`) pages the same way, 200 commits per page:
   an empty page with `truncated_reason: "window"` and a `next_cursor` is not the end of the
   history, and `unmatched` says when nothing has touched the directory so far and it is not on
   disk.
-- A `git_log` cursor is refused when the git-history index came up (or stopped answering) since
+- A `git:<mode>` cursor is refused when the git-history index came up (or stopped answering) since
   it was issued: the two order commits differently. Restart without `cursor`.
-- `git_log` with `rev` holds the commit's file list to `max_tokens` and then sets `budgeted`, with
+- `git:<mode>` with `rev` holds the commit's file list to `max_tokens` and then sets `budgeted`, with
   `omitted` counting the files left out.
-- `git_blame`: `line` and `end_line` are 1-based and inclusive, and `end_line` defaults to `line`.
+- `git:blame`: `line` and `end_line` are 1-based and inclusive, and `end_line` defaults to `line`.
   `rev` blames at a revision other than HEAD. A `symbol` is located in the file as it is at `rev`,
   not in the working tree, so its lines (and a `line` passed to pick one of several) are that
   revision's; a symbol that exists only uncommitted is "no symbol ... at HEAD". `limit` defaults to 100 hunks and the list is trimmed
   to `max_tokens` (default 6000), then sets `budgeted`. A hunk is `commit_sha`, `short_sha`, `line`, `end_line`, `source_line`, `author`,
   `author_time_unix` and `summary`; a symbol blame also carries the symbol's `line` / `end_line`.
-- `git_diff`: `path` alone is that file's working-tree diff against HEAD; `from` defaults to HEAD
+- `git:diff`: `path` alone is that file's working-tree diff against HEAD; `from` defaults to HEAD
   and `to` to the working tree. The response has `from`, `to` (a sha, or `"working tree"`),
   `present_at_from`, `present_at_to` and `hunks`. A diff is cut at 200 hunks or 128 KiB of hunk
   text and then sets `truncated`, `truncated_reason` (`hunk_cap` or `byte_cap`) and `omitted` (the
   hunks left out); it has no cursor, so narrow it with a closer `from` / `to`. A structural diff
   compares `from` against the indexed working tree, takes no `to`, and returns `added`, `removed`
   and `common`, the count of unchanged symbols.
-- `git_diff {}` lists at most 200 paths per status list, in path order. A cut status sets
+- `git {"mode":"diff"}` lists at most 200 paths per status list, in path order. A cut status sets
   `truncated`, `truncated_reason: "path_cap"` and `omitted`; pass a directory `path` (one ending
   in `/`) for the status under that directory. That narrowed status lists every untracked file on
   its own and its `is_clean` is about the directory only. A directory that is not on disk and has
