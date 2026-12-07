@@ -253,3 +253,40 @@ fn macos_runner_specific_skips_are_narrow_and_shared_by_one_test_step() {
         "exactly two matrix entries may set `skip_args`: the Intel and macOS `full` legs"
     );
 }
+
+#[test]
+fn hardening_harness_is_sharded_and_points_daemons_at_the_release_binary() {
+    let workflow = workflow();
+    let hardening = job_block(&workflow, "hardening");
+    assert!(
+        hardening.contains("timeout-minutes: 90") && hardening.contains("max-parallel: 4"),
+        "hardening shards must finish inside the hosted-runner limit without overloading it"
+    );
+    for repo in [
+        "ripgrep",
+        "tokio",
+        "typescript",
+        "react",
+        "django",
+        "requests",
+        "gin",
+        "ripgrep-shallow",
+    ] {
+        assert!(hardening.contains(repo), "the hardening matrix must include `{repo}`");
+    }
+    assert!(
+        hardening.contains("repos: ripgrep ripgrep-shallow"),
+        "the matrix must include ripgrep as a standalone repository"
+    );
+    assert!(
+        hardening.contains("./scripts/harden.sh ${{ matrix.repos }}"),
+        "each hardening shard must run its selected repositories"
+    );
+
+    let script_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("scripts/harden.sh");
+    let script = std::fs::read_to_string(script_path).expect("read scripts/harden.sh");
+    assert!(
+        script.contains("export BASEMIND_DAEMON_BINARY=") && !script.contains("RMUX_SDK_DAEMON_BINARY"),
+        "the hardening test harness must set the daemon executable override"
+    );
+}
