@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - ".ai-rulez/**"
+      - ".hermes/**"
       - "modules/**"
       - "plugin/**"
       - "skills/**"
@@ -11,6 +12,7 @@ on:
       - ".claude-plugin/**"
       - ".codex/**"
       - "scripts/sync*"
+      - "scripts/release-bump.sh"
       - "scripts/tests/**"
       - "pip-package-hermes/tests/**"
       - "mise.toml"
@@ -24,6 +26,7 @@ on:
   pull_request:
     paths:
       - ".ai-rulez/**"
+      - ".hermes/**"
       - "modules/**"
       - "plugin/**"
       - "skills/**"
@@ -31,6 +34,7 @@ on:
       - ".claude-plugin/**"
       - ".codex/**"
       - "scripts/sync*"
+      - "scripts/release-bump.sh"
       - "scripts/tests/**"
       - "pip-package-hermes/tests/**"
       - "mise.toml"
