@@ -32,6 +32,28 @@ echo "→ Cargo.toml         → $VERSION"
 sed -i.bak -E "s/^version = \"[^\"]+\"$/version = \"$VERSION\"/" Cargo.toml
 rm Cargo.toml.bak
 
+# The standalone release-assets workflow dispatches an exact version and its
+# smoke test requires that default to match the crate. Keep the default in sync
+# so a later release bump cannot leave its Windows CI gate failing.
+release_assets_workflow=.github/workflows/release-assets.yaml
+if [[ -f "$release_assets_workflow" ]]; then
+  echo "→ release-assets dispatch → $VERSION"
+  VERSION="$VERSION" python3 - "$release_assets_workflow" <<'PY'
+import os
+import re
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text()
+match = re.search(r'(?ms)^      version:\n.*?^        default: "([^"]+)"', text)
+if match is None:
+    raise SystemExit(f"error: could not find workflow_dispatch version default in {path}")
+start, end = match.span(1)
+path.write_text(text[:start] + os.environ["VERSION"] + text[end:])
+PY
+fi
+
 # The config schema snapshot embeds the crate version in the default user agent;
 # tests/config_schema.rs asserts it byte-equal, so it must move with the version.
 echo "→ config schema      → $VERSION"
@@ -136,6 +158,14 @@ cargo_version="$(grep -E '^version = "' Cargo.toml | head -1 | cut -d'"' -f2)"
 if [ "$cargo_version" != "$VERSION" ]; then
   echo "✗ Cargo.toml: expected $VERSION, got $cargo_version"
   validation_failed=1
+fi
+
+if [ -f .github/workflows/release-assets.yaml ]; then
+  release_assets_version="$(sed -n '/^      version:/,/^      source_ref:/ s/^        default: "\([^"]*\)"/\1/p' .github/workflows/release-assets.yaml)"
+  if [ "$release_assets_version" != "$VERSION" ]; then
+    echo "✗ .github/workflows/release-assets.yaml workflow_dispatch version: expected $VERSION, got $release_assets_version"
+    validation_failed=1
+  fi
 fi
 
 # The four vendored crates under crates/ are forks we publish under their own `basemind-*` names,
