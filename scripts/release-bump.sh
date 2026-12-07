@@ -91,10 +91,15 @@ command -v jq >/dev/null 2>&1 || {
   exit 1
 }
 
+# The root config keeps a Hermes compatibility bundle that CI validates. Refresh it
+# with its config directory explicitly; the all-runtime shipped bundle is generated
+# separately from plugin/ below.
+echo "→ root Hermes compatibility outputs"
+"$AI_RULEZ" -C .ai-rulez generate --plugin
+
 # The shipped plugin bundle is generated from `plugin/`, whose config carries every runtime.
-# The repository-root config only declares the Hermes runtime and its entrypoint moved into
-# the plugin tree, so generating from the root fails before it writes anything. Re-pin the
-# plugin's own version to the bumped crate version first, then generate from `plugin/`.
+# The root config generates only the Hermes compatibility output above. Re-pin the plugin's
+# own version to the bumped crate version first, then generate the complete bundle from `plugin/`.
 echo "→ plugin config      → $VERSION"
 python3 scripts/sync_plugin_version.py
 (

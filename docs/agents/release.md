@@ -72,9 +72,11 @@ and not by replaying a bump commit as a patch. It requires `ai-rulez` and `jq` o
 
 Two things it depends on, both easy to break:
 
-- The shipped plugin bundle is generated from `plugin/`, whose config carries every
-  runtime. Generating from the repository root fails — that config declares only the
-  Hermes runtime, whose entrypoint moved into the plugin tree.
+- Refresh the root Hermes compatibility bundle with `ai-rulez -C .ai-rulez
+  generate --plugin`; CI validates this generated output after a version bump.
+  Generate the shipped all-runtime plugin bundle separately from `plugin/`, whose
+  config carries every runtime. Generating from the workspace root without `-C`
+  selects the wrong config for that bundle.
 - The four vendored crates under `crates/` carry their own version lines and are
   published under their `basemind-*` names. The root version does not apply to them.
 
