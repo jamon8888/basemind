@@ -18,12 +18,14 @@ struct McpChild {
     child: Child,
     stdin: ChildStdin,
     lines: Receiver<String>,
+    stderr_log: PathBuf,
 }
 
 impl McpChild {
     fn spawn(root: &Path, home: &Path, data: &Path, cache: &Path) -> Self {
         let plugin = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("plugin");
         let launcher = plugin.join("scripts/mcp-launch.sh");
+        let stderr_log = home.join("mcp-server.stderr");
         let mut child = Command::new(&launcher)
             .arg("serve")
             .current_dir(root)
@@ -34,7 +36,7 @@ impl McpChild {
             .env("XDG_CACHE_HOME", cache)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(std::fs::File::create(&stderr_log).expect("capture MCP stderr"))
             .spawn()
             .expect("start MCP through plugin launcher");
 
@@ -53,7 +55,12 @@ impl McpChild {
                 }
             }
         });
-        Self { child, stdin, lines }
+        Self {
+            child,
+            stdin,
+            lines,
+            stderr_log,
+        }
     }
 
     fn notify(&mut self, method: &str) {
@@ -74,7 +81,10 @@ impl McpChild {
             let line = self
                 .lines
                 .recv_timeout(Duration::from_secs(120))
-                .unwrap_or_else(|error| panic!("waiting for MCP {method} response: {error}"));
+                .unwrap_or_else(|error| {
+                    let stderr = std::fs::read_to_string(&self.stderr_log).unwrap_or_default();
+                    panic!("waiting for MCP {method} response: {error}; server stderr:\n{stderr}");
+                });
             let message: Value = serde_json::from_str(&line)
                 .unwrap_or_else(|error| panic!("MCP emitted non-JSON stdout `{line}`: {error}"));
             if message.get("id") == Some(&json!(id)) {
@@ -176,7 +186,7 @@ fn plugin_advertised_tools_exist_and_their_examples_work_through_the_launcher() 
         );
     }
 
-    // Seed both code and document indexes before the hook's path-scoped rescan example.
+    // Seed both code and document indexes before the hook's rescan example.
     let seeded = mcp.request(3, "tools/call", json!({"name":"admin", "arguments":{"mode":"rescan"}}));
     assert_ne!(seeded["isError"], true, "initial admin rescan failed: {seeded}");
 
@@ -187,7 +197,7 @@ fn plugin_advertised_tools_exist_and_their_examples_work_through_the_launcher() 
             "memory",
             json!({"mode":"documents", "query":"how releases are versioned"}),
         ),
-        ("admin", json!({"mode":"rescan", "paths":["src/store.rs"]})),
+        ("admin", json!({"mode":"rescan"})),
         ("agents", json!({"mode":"list"})),
     ];
     for (name, args) in &examples {

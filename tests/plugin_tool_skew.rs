@@ -86,13 +86,14 @@ fn send(stdin: &mut impl Write, message: &Value) {
     stdin.flush().expect("flush MCP request frame");
 }
 
-fn response(stdout: &mut impl BufRead, id: u64) -> Value {
+fn response(stdout: &mut impl BufRead, id: u64, stderr_log: &Path) -> Value {
     loop {
         let mut line = String::new();
         assert_ne!(
             stdout.read_line(&mut line).expect("read MCP response"),
             0,
-            "MCP server closed stdout"
+            "MCP server closed stdout; server stderr:\n{}",
+            std::fs::read_to_string(stderr_log).unwrap_or_default()
         );
         let message: Value =
             serde_json::from_str(&line).unwrap_or_else(|error| panic!("invalid MCP JSON ({error}): {line}"));
@@ -150,6 +151,7 @@ fn plugin_launcher_advertises_and_executes_each_example_tool() {
 
     let plugin_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugin");
     let launcher = plugin_root.join("scripts/mcp-launch.sh");
+    let stderr_log = temp.path().join("mcp-server.stderr");
     let child = Command::new("bash")
         .arg(&launcher)
         .arg("serve")
@@ -160,7 +162,7 @@ fn plugin_launcher_advertises_and_executes_each_example_tool() {
         .env("XDG_CACHE_HOME", &cache)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(std::fs::File::create(&stderr_log).expect("capture MCP stderr"))
         .spawn()
         .expect("launch the pinned binary through the plugin launcher");
     let mut child = KillOnDrop(child);
@@ -180,7 +182,7 @@ fn plugin_launcher_advertises_and_executes_each_example_tool() {
             }
         }),
     );
-    let initialized = response(&mut stdout, 1);
+    let initialized = response(&mut stdout, 1, &stderr_log);
     assert!(
         initialized["result"]["serverInfo"]["name"].is_string(),
         "initialize failed: {initialized}"
@@ -193,7 +195,7 @@ fn plugin_launcher_advertises_and_executes_each_example_tool() {
         &mut stdin,
         &json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}),
     );
-    let listed = response(&mut stdout, 2);
+    let listed = response(&mut stdout, 2, &stderr_log);
     let advertised: Vec<&str> = listed["result"]["tools"]
         .as_array()
         .expect("tools/list returns tools")
@@ -220,7 +222,7 @@ fn plugin_launcher_advertises_and_executes_each_example_tool() {
                 "params": {"name": name, "arguments": args}
             }),
         );
-        let called = response(&mut stdout, id);
+        let called = response(&mut stdout, id, &stderr_log);
         assert!(called.get("error").is_none(), "example call `{name}` failed: {called}");
         assert_ne!(
             called["result"]["isError"], true,
