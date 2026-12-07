@@ -81,6 +81,7 @@ else {
   $setupName = "basemind-$Triple-setup.exe"
   $appId = '{{2C9B81F6-5D40-4E2A-8F17-6B0A9C3D5E41}}'
 }
+$setupBaseName = [System.IO.Path]::GetFileNameWithoutExtension($setupName)
 
 # ---------------------------------------------------------------------------
 # 1. Stage the payload.
@@ -175,13 +176,13 @@ try {
   $issFile = Join-Path $PSScriptRoot 'basemind.iss'
   $isccArgs = @(
     "/O$OutDir",
-    "/F$setupName",
+    "/F$setupBaseName",
     $(if ($Variant -eq 'hacienda-legal') { '/DLegalVariant=1' } else { '/DLegalVariant=0' }),
     "/DVariant=$Variant",
     "/DVersion=$Version",
     "/DTriple=$Triple",
     "/DSourceDir=$stage",
-    "/DSetupName=$setupName",
+    "/DSetupBaseName=$setupBaseName",
     "/DAppId=$appId",
     $issFile
   )
@@ -213,7 +214,7 @@ try {
   if ($size -lt 100KB) {
     throw "Installer is suspiciously small ($size bytes): $outExe"
   }
-  Write-Host "✓ Created $outExe ($size bytes, PE/MZ verified)"
+  Write-Host "Created $outExe ($size bytes, PE/MZ verified)"
 }
 finally {
   Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue

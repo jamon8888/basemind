@@ -39,6 +39,10 @@ fn installer_sources_exist() {
 fn build_driver_produces_both_named_artifacts() {
     let ps1 = read("installer/windows/build-installer.ps1");
     let sh = read("installer/windows/build-installers.sh");
+    assert!(
+        ps1.is_ascii(),
+        "build-installer.ps1 must stay ASCII because Windows PowerShell 5.1 reads UTF-8 without a BOM as ANSI"
+    );
     // The build driver composes names from the triple + variant; the wrapper
     // asserts the exact literal names afterwards.
     assert!(
@@ -64,7 +68,7 @@ fn build_driver_produces_both_named_artifacts() {
         "\"/DVersion=$Version\"",
         "\"/DTriple=$Triple\"",
         "\"/DSourceDir=$stage\"",
-        "\"/DSetupName=$setupName\"",
+        "\"/DSetupBaseName=$setupBaseName\"",
         "\"/DAppId=$appId\"",
     ] {
         assert!(
@@ -76,6 +80,70 @@ fn build_driver_produces_both_named_artifacts() {
         !ps1.contains("/D`\"SourceDir=") && !ps1.contains("/D`\"Version="),
         "Inno Setup defines must not contain nested quotes that hide the define name"
     );
+}
+
+#[cfg(windows)]
+#[test]
+fn inno_receives_an_extensionless_output_base_name() {
+    let root = std::env::temp_dir().join(format!(
+        "basemind-installer-smoke-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let source = root.join("source");
+    let output = root.join("output");
+    std::fs::create_dir_all(&source).unwrap();
+    std::fs::write(source.join("basemind.exe"), b"MZ").unwrap();
+
+    let basename = "basemind-x86_64-pc-windows-msvc-setup";
+    let expected_exe = output.join(format!("{basename}.exe"));
+    let args_file = root.join("iscc-args.txt");
+    let stub = root.join("iscc.cmd");
+    std::fs::write(
+        &stub,
+        concat!(
+            "@echo off\r\n",
+            "echo %* > \"%BASEMIND_ISCC_ARGS%\"\r\n",
+            "powershell.exe -NoProfile -Command \"$bytes = New-Object byte[] 102400; ",
+            "$bytes[0] = 77; $bytes[1] = 90; ",
+            "[IO.File]::WriteAllBytes($env:BASEMIND_TEST_EXPECTED_OUTPUT, $bytes)\"\r\n",
+            "exit /b %ERRORLEVEL%\r\n"
+        ),
+    )
+    .unwrap();
+
+    let result = std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+        .arg(repo_path("installer/windows/build-installer.ps1"))
+        .args(["-Variant", "full", "-Version", "0.40.2", "-SourceDir"])
+        .arg(&source)
+        .args(["-OutDir"])
+        .arg(&output)
+        .args(["-RepoRoot"])
+        .arg(env!("CARGO_MANIFEST_DIR"))
+        .env("ISCC", &stub)
+        .env("BASEMIND_ISCC_ARGS", &args_file)
+        .env("BASEMIND_TEST_EXPECTED_OUTPUT", &expected_exe)
+        .output()
+        .expect("run Windows installer build driver with stub ISCC");
+    assert!(
+        result.status.success(),
+        "build driver failed: {}\n{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+
+    let args = std::fs::read_to_string(&args_file).unwrap();
+    assert!(args.contains(&format!("/F{basename}")), "ISCC args: {args}");
+    assert!(
+        args.contains(&format!("/DSetupBaseName={basename}")),
+        "ISCC args: {args}"
+    );
+    assert!(expected_exe.is_file(), "expected installer: {}", expected_exe.display());
+    std::fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
