@@ -17,10 +17,12 @@ git history & blame · shared memory · web crawl · agent-to-agent comms
 [![crates.io](https://img.shields.io/crates/v/basemind?style=flat-square)](https://crates.io/crates/basemind)
 [![npm](https://img.shields.io/npm/v/basemind?style=flat-square)](https://www.npmjs.com/package/basemind)
 [![PyPI](https://img.shields.io/pypi/v/basemind?style=flat-square)](https://pypi.org/project/basemind/)
-[![CI](https://img.shields.io/github/actions/workflow/status/Goldziher/basemind/ci.yaml?style=flat-square)](https://github.com/Goldziher/basemind/actions/workflows/ci.yaml)
+[![CI](https://img.shields.io/github/actions/workflow/status/jamon8888/basemind/ci.yaml?style=flat-square)](https://github.com/jamon8888/basemind/actions/workflows/ci.yaml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
 [Docs](https://basemind.ai) · [Install](#installation) · [Features](#what-you-get) · [How it works](#how-it-works) · [Performance](#performance) · [CLI](#cli-reference)
+
+**Current release:** [v0.40.1](https://github.com/jamon8888/basemind/releases/tag/v0.40.1) — CLI binaries for macOS / Linux / Windows, full and hacienda-legal profiles, Windows installers and macOS DMGs, with SHA-256 checksums.
 
 </div>
 
@@ -230,9 +232,10 @@ The package includes ten skills and a native extension that loads basemind conte
 and after compaction. Pi runs basemind through its shell tool using the [CLI](#3-as-a-cli).
 No MCP bridge or binary is included. Add `-l` to save the package in the current project's configuration.
 
-The next release adds these resources to the existing `basemind-opencode` npm package.
-After that release, use `pi install npm:basemind-opencode` for registry installation and
-Pi package-catalog discovery. Both installation paths carry the same extension and skills.
+The same extension and skills are also staged into the `basemind-opencode` npm package
+for registry installation (`pi install npm:basemind-opencode`) and Pi package-catalog
+discovery once that package is published for this version. The git install above always
+works from the checkout.
 
 </details>
 
@@ -326,7 +329,7 @@ GraphRAG build, selected explicitly).
 | cargo (full) | `cargo install basemind --features full --locked` | everything |
 | cargo (Intel macOS) | `ORT_DYLIB_PATH=/path/to/libonnxruntime.dylib cargo install basemind --features intel-macos --locked` | everything with the dynamic x86_64 ONNX Runtime |
 | cargo (hacienda-legal) | `cargo install basemind --features hacienda-legal --locked` | confidential legal focus release: documents + rehydration vault + memory + NER + graphrag, direct stdio MCP, no comms/shells/crawl/code-intel — shipped as `basemind-hacienda-legal-<triple>` assets, preset at `examples/basemind-hacienda-legal.toml` |
-| GitHub releases (full) | `basemind-<triple>.tar.gz` / `.zip` from [releases](https://github.com/Goldziher/basemind/releases) | everything |
+| GitHub releases (full) | `basemind-<triple>.tar.gz` / `.zip` from [releases](https://github.com/jamon8888/basemind/releases) | everything |
 | GitHub releases (confidential) | `basemind-hacienda-legal-<triple>.tar.gz` / `.zip` from the same release | documents + memory + NER + GraphRAG |
 
 <!-- markdownlint-enable MD013 -->
