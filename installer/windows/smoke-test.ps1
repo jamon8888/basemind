@@ -49,6 +49,12 @@ New-Item -ItemType Directory -Path $installDir -Force | Out-Null
 $configFile = Join-Path $env:APPDATA ("Basemind\$Variant\basemind.toml")
 $configExisted = Test-Path -LiteralPath $configFile
 $configBefore = if ($configExisted) { Get-Content -LiteralPath $configFile -Raw } else { $null }
+# The installer ships the template with `onlyifdoesntexist`, so a leftover copy from
+# an earlier profile would be kept and this gate would verify the WRONG template.
+# Remove it up front; the finally block restores the original bytes on exit.
+if ($configExisted) {
+  Remove-Item -LiteralPath $configFile -Force
+}
 $pathKey = 'HKCU:\Environment'
 $pathBefore = (Get-ItemProperty -Path $pathKey -Name Path -ErrorAction SilentlyContinue).Path
 
@@ -86,9 +92,28 @@ try {
 
   # -------------------------------------------------------------------------
   Write-Host '==> Verifying config template'
+  # A silent install can finish just after the installer process exits; give the
+  # per-profile template a bounded grace period before declaring it missing.
+  $configDeadline = (Get-Date).AddSeconds(10)
+  while (-not (Test-Path -LiteralPath $configFile) -and (Get-Date) -lt $configDeadline) {
+    Start-Sleep -Milliseconds 250
+  }
+  if (-not (Test-Path -LiteralPath $configFile)) {
+    # On a failed release this diagnostic shows where Inno actually placed the file.
+    $configRoot = Join-Path $env:APPDATA 'Basemind'
+    Write-Host "  diagnostic: files under $configRoot"
+    if (Test-Path -LiteralPath $configRoot) {
+      Get-ChildItem -LiteralPath $configRoot -Recurse -File |
+        ForEach-Object { Write-Host "    $($_.FullName)" }
+    }
+    Write-Host "  diagnostic: files under $installDir"
+    Get-ChildItem -LiteralPath $installDir -File |
+      ForEach-Object { Write-Host "    $($_.FullName)" }
+  }
   Assert (Test-Path -LiteralPath $configFile) "config template written to $configFile"
   $configText = Get-Content -LiteralPath $configFile -Raw
-  Assert ($configText -match "Profile: $Variant") 'config template records the installed profile'
+  $configHead = (($configText -split '\r?\n' | Select-Object -First 3) -join ' | ').Trim()
+  Assert ($configText -match "Profile: $Variant") "config template records the installed profile (first lines: $configHead)"
   if ($Variant -eq 'hacienda-legal') {
     Assert ($configText -match '\[documents\]') 'hacienda-legal preset carries the documents section'
     Assert ($configText -match 'embedding_preset') 'hacienda-legal preset carries retrieval settings'
@@ -125,6 +150,7 @@ finally {
   try {
     if (Test-Path -LiteralPath $configFile) {
       if ($configExisted) {
+        New-Item -ItemType Directory -Path (Split-Path -Parent $configFile) -Force | Out-Null
         [System.IO.File]::WriteAllText($configFile, $configBefore)
       }
       else {

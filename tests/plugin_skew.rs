@@ -22,7 +22,7 @@ struct McpChild {
 }
 
 impl McpChild {
-    fn spawn(root: &Path, home: &Path, data: &Path, cache: &Path) -> Self {
+    fn spawn(root: &Path, home: &Path, data: &Path, cache: &Path, comms: &Path) -> Self {
         let plugin = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("plugin");
         let launcher = plugin.join("scripts/mcp-launch.sh");
         let stderr_log = home.join("mcp-server.stderr");
@@ -31,6 +31,10 @@ impl McpChild {
             .current_dir(root)
             .env("BASEMIND_BIN", env!("CARGO_BIN_EXE_basemind"))
             .env("BASEMIND_DATA_HOME", data)
+            // The daemon's socket is derived from HOME when this is unset. A temp HOME on
+            // macOS produces a path past the 103-byte Unix socket limit, so pin a short
+            // comms dir explicitly (the same isolation every other harness test uses).
+            .env("BASEMIND_COMMS_DIR", comms)
             .env("CLAUDE_PLUGIN_ROOT", &plugin)
             .env("HOME", home)
             .env("XDG_CACHE_HOME", cache)
@@ -139,7 +143,8 @@ fn plugin_advertised_tools_exist_and_their_examples_work_through_the_launcher() 
     let home = temp.path().join("home");
     let data = temp.path().join("data");
     let cache = temp.path().join("cache");
-    for dir in [&workspace, &home, &data, &cache] {
+    let comms = temp.path().join("comms");
+    for dir in [&workspace, &home, &data, &cache, &comms] {
         std::fs::create_dir_all(dir).expect("create isolated gate directory");
     }
 
@@ -155,7 +160,7 @@ fn plugin_advertised_tools_exist_and_their_examples_work_through_the_launcher() 
     git(&workspace, &["add", "src/store.rs", "README.md"]);
     git(&workspace, &["commit", "-qm", "plugin skew fixture"]);
 
-    let mut mcp = McpChild::spawn(&workspace, &home, &data, &cache);
+    let mut mcp = McpChild::spawn(&workspace, &home, &data, &cache, &comms);
     let initialized = mcp.request(
         1,
         "initialize",

@@ -35,6 +35,7 @@ struct StopCommsOnDrop {
     workspace: PathBuf,
     home: PathBuf,
     cache: PathBuf,
+    comms: PathBuf,
 }
 
 impl Drop for StopCommsOnDrop {
@@ -44,18 +45,23 @@ impl Drop for StopCommsOnDrop {
             .current_dir(&self.workspace)
             .env("HOME", &self.home)
             .env("XDG_CACHE_HOME", &self.cache)
+            .env("BASEMIND_COMMS_DIR", &self.comms)
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .status();
     }
 }
 
-fn run(binary: &Path, workspace: &Path, home: &Path, cache: &Path, args: &[&str]) {
+fn run(binary: &Path, workspace: &Path, home: &Path, cache: &Path, comms: &Path, args: &[&str]) {
     let output = Command::new(binary)
         .args(args)
         .current_dir(workspace)
         .env("HOME", home)
         .env("XDG_CACHE_HOME", cache)
+        // A temp HOME under macOS TMPDIR yields a socket path past the 103-byte Unix
+        // limit; the other harness tests all pin a short BASEMIND_COMMS_DIR. Do the
+        // same here so the daemon can bind (and so `comms stop` reaches that daemon).
+        .env("BASEMIND_COMMS_DIR", comms)
         .output()
         .expect("run pinned basemind binary");
     assert!(
@@ -129,9 +135,11 @@ fn plugin_launcher_advertises_and_executes_each_example_tool() {
     let workspace = temp.path().join("workspace");
     let home = temp.path().join("home");
     let cache = temp.path().join("cache");
+    let comms = temp.path().join("comms");
     std::fs::create_dir_all(workspace.join("src")).expect("create fixture workspace");
     std::fs::create_dir_all(&home).expect("create isolated home");
     std::fs::create_dir_all(&cache).expect("create isolated cache");
+    std::fs::create_dir_all(&comms).expect("create isolated comms dir");
     std::fs::write(workspace.join("src/store.rs"), "pub fn plugin_skew_fixture() {}\n").expect("write fixture");
 
     git(&workspace, &["init", "--quiet"]);
@@ -141,12 +149,13 @@ fn plugin_launcher_advertises_and_executes_each_example_tool() {
     git(&workspace, &["commit", "--quiet", "-m", "seed release gate fixture"]);
 
     let binary = PathBuf::from(BINARY);
-    run(&binary, &workspace, &home, &cache, &["scan"]);
+    run(&binary, &workspace, &home, &cache, &comms, &["scan"]);
     let _stop_comms = StopCommsOnDrop {
         binary: binary.clone(),
         workspace: workspace.clone(),
         home: home.clone(),
         cache: cache.clone(),
+        comms: comms.clone(),
     };
 
     let plugin_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugin");
@@ -160,6 +169,7 @@ fn plugin_launcher_advertises_and_executes_each_example_tool() {
         .env("CLAUDE_PLUGIN_ROOT", &plugin_root)
         .env("HOME", &home)
         .env("XDG_CACHE_HOME", &cache)
+        .env("BASEMIND_COMMS_DIR", &comms)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(std::fs::File::create(&stderr_log).expect("capture MCP stderr"))

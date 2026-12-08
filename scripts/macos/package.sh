@@ -173,7 +173,18 @@ finalize_dmg() {
   bash scripts/macos/validate.sh bundle "$dir" "$mode"
   bash scripts/macos/notarize.sh sign "$dir"
 
-  hdiutil create -volname "$volname" -srcfolder "$dir" -fs HFS+ -format UDZO -ov "$dmg"
+  # Hosted macOS runners intermittently refuse a fresh image with "Resource busy"
+  # (Spotlight or a concurrent hdiutil still holds the source folder). That is a
+  # runner condition, not a packaging error; retry briefly before failing the release.
+  local attempt=1
+  while ! hdiutil create -volname "$volname" -srcfolder "$dir" -fs HFS+ -format UDZO -ov "$dmg"; do
+    if [ "$attempt" -ge 3 ]; then
+      die "hdiutil create failed for $dmg after $attempt attempts"
+    fi
+    printf 'package: hdiutil create busy for %s; retrying (%d/3)\n' "$dmg" "$attempt" >&2
+    attempt=$((attempt + 1))
+    sleep 5
+  done
   [ -f "$dmg" ] || die "hdiutil did not create $dmg"
   bash scripts/macos/notarize.sh sign "$dmg"
   bash scripts/macos/notarize.sh submit "$dmg"
