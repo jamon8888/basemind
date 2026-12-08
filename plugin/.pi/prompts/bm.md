@@ -6,7 +6,7 @@ description: Ask basemind anything about the current codebase — outlines, refs
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
 Content-Hash: blake3:baf0d05e2f9e493f54ee51a20d04cdca37f071953683a66df7e4673546617f19
-Source-Hash: blake3:4a6b9014ee5a10b19976e26f491ac8f9a088608b676cabb50b7063515c47a464
+Source-Hash: blake3:68df2cb4f3ebd16709bc7a48d2bb175272defba63947e130e2b8707b82bbe386
 Schema-Version: v1
 -->
 
