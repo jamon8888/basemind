@@ -3,7 +3,7 @@
   "owner": {
     "name": "Na'aman Hirschfeld",
     "email": "nhirschfeld@gmail.com",
-    "url": "https://github.com/Goldziher"
+    "url": "https://github.com/jamon8888"
   },
   "metadata": {
     "description": "Full AI context layer over MCP — tree-sitter code-map, document RAG (PDF/Office/HTML/email + OCR + reranker), shared agent memory, git history + blame + per-symbol diff. 300+ languages, 10+ coding-agent harnesses, content-addressed Fjall + LanceDB."
@@ -16,7 +16,7 @@
       "source": "./",
       "category": "developer-tools",
       "license": "MIT",
-      "homepage": "https://github.com/Goldziher/basemind",
+      "homepage": "https://github.com/jamon8888/basemind",
       "keywords": [
         "mcp",
         "agent-context",
@@ -35,7 +35,7 @@
       "author": {
         "name": "Na'aman Hirschfeld",
         "email": "nhirschfeld@gmail.com",
-        "url": "https://github.com/Goldziher"
+        "url": "https://github.com/jamon8888"
       }
     }
   ]

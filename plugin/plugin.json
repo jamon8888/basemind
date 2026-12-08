@@ -6,10 +6,10 @@
   "author": {
     "name": "Na'aman Hirschfeld",
     "email": "nhirschfeld@gmail.com",
-    "url": "https://github.com/Goldziher"
+    "url": "https://github.com/jamon8888"
   },
-  "homepage": "https://github.com/Goldziher/basemind",
-  "repository": "https://github.com/Goldziher/basemind",
+  "homepage": "https://github.com/jamon8888/basemind",
+  "repository": "https://github.com/jamon8888/basemind",
   "license": "MIT",
   "keywords": [
     "mcp",
@@ -37,7 +37,7 @@
         "displayName": "basemind",
         "longDescription": "basemind indexes a repository with tree-sitter and exposes a structured code map — outlines, references, callers, history, blame, diff — over MCP. Designed for AI agents to navigate unfamiliar code without reading every file.",
         "shortDescription": "Code-map MCP server for navigating large codebases",
-        "websiteURL": "https://github.com/Goldziher/basemind"
+        "websiteURL": "https://github.com/jamon8888/basemind"
       }
     }
   }

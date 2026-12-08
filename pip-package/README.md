@@ -6,7 +6,7 @@ web crawl, git history, and agent-to-agent comms so multiple agents coordinate w
 
 <!-- markdownlint-disable-next-line MD013 -->
 [![Docs](https://img.shields.io/badge/docs-basemind.ai-965aff)](https://basemind.ai)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Goldziher/basemind/blob/main/LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/jamon8888/basemind/blob/main/LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/basemind.svg)](https://pypi.org/project/basemind/)
 
 Full documentation: **[basemind.ai](https://basemind.ai)**
@@ -28,7 +28,7 @@ basemind-hacienda-legal --version   # explicit command name for the same profile
 
 On first invocation, the profile-specific pre-compiled Rust binary for your
 OS/architecture (`basemind-<triple>` or `basemind-hacienda-legal-<triple>`)
-is downloaded from [GitHub Releases](https://github.com/Goldziher/basemind/releases),
+is downloaded from [GitHub Releases](https://github.com/jamon8888/basemind/releases),
 verified against the SHA-256 entry in the shared checksums file, and cached under
 `~/.cache/basemind/<version>/`. A missing asset or checksum fails with an
 explicit error naming the profile, triple and version — no silent fallback.
@@ -49,9 +49,9 @@ Wire `basemind serve` into Claude Code or any MCP client.
 
 ## Full documentation
 
-See the [main README](https://github.com/Goldziher/basemind#readme) for complete docs,
+See the [main README](https://github.com/jamon8888/basemind#readme) for complete docs,
 architecture, MCP tool reference, and per-harness setup instructions.
 
 ## License
 
-[MIT](https://github.com/Goldziher/basemind/blob/main/LICENSE).
+[MIT](https://github.com/jamon8888/basemind/blob/main/LICENSE).

@@ -181,7 +181,7 @@ fn render_setup_notes(out: &mut String) {
     out.push_str("### Setup & maintenance\n\n");
     out.push_str(
         "- Install the basemind Claude Code plugin from its marketplace \
-         (`/plugin marketplace add Goldziher/basemind`, then install `basemind`).\n",
+         (`/plugin marketplace add jamon8888/basemind`, then install `basemind`).\n",
     );
     out.push_str(
         "- Keep basemind current: enable plugin auto-update, or update the binary regularly so \

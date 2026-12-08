@@ -110,7 +110,7 @@ def _asset(version: str, profile: str | None = None) -> tuple[str, str, str, str
     triple = _platform_triple()
     ext = "zip" if "windows" in triple else "tar.gz"
     asset_name = f"{_asset_prefix(profile)}-{triple}.{ext}"
-    base = f"https://github.com/Goldziher/basemind/releases/download/v{tag}"
+    base = f"https://github.com/jamon8888/basemind/releases/download/v{tag}"
     archive_url = f"{base}/{asset_name}"
     checksums_url = f"{base}/basemind_{tag}_checksums.txt"
     return archive_url, ext, asset_name, checksums_url
@@ -121,7 +121,7 @@ def _missing_asset_error(kind: str, version: str, profile: str, asset_name: str)
     tag = _python_version_to_tag(version)
     return RuntimeError(
         f"{kind} for profile {profile!r} / {_platform_triple()} at v{version} ({asset_name}). "
-        f"Check https://github.com/Goldziher/basemind/releases/tag/v{tag}: archives "
+        f"Check https://github.com/jamon8888/basemind/releases/tag/v{tag}: archives "
         "(.tar.gz/.zip) and installers (.exe/.dmg) ship together at the same version, and the "
         "checksums file must list this asset."
     )

@@ -10,7 +10,7 @@ For Claude Code, Codex, or a first codebase tour, start with the
 to architecture, tests, and integration workflows.
 
 ```sh
-git clone https://github.com/Goldziher/basemind && cd basemind
+git clone https://github.com/jamon8888/basemind && cd basemind
 task setup     # cargo fetch + poly hook install (one-time)
 task check     # lint + test
 ```
@@ -108,7 +108,7 @@ with the corpus they were measured on.
 
 ## Reporting bugs
 
-[Open an issue](https://github.com/Goldziher/basemind/issues/new) with:
+[Open an issue](https://github.com/jamon8888/basemind/issues/new) with:
 
 - basemind version (`basemind --version`)
 - Repro steps

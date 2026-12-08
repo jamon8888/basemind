@@ -13,7 +13,7 @@ x-ai-rulez:
     license: MIT
     metadata:
       author: Goldziher
-      repository: https://github.com/Goldziher/basemind
+      repository: https://github.com/jamon8888/basemind
 ---
 
 # basemind-doctor — diagnose and recover basemind

@@ -1635,7 +1635,7 @@ jobs:
           bash .github/scripts/release-asset.sh download "$release_id" "$checksums_file" checksums.txt
           ./scripts/update-homebrew-formula.sh "$version" checksums.txt > basemind.rb
 
-          git clone --depth 1 "https://x-access-token:${HOMEBREW_TOKEN}@github.com/Goldziher/homebrew-tap.git" tap
+          git clone --depth 1 "https://x-access-token:${HOMEBREW_TOKEN}@github.com/jamon8888/homebrew-tap.git" tap
           cp basemind.rb tap/Formula/basemind.rb
           cd tap
           git config user.name "github-actions[bot]"

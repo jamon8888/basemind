@@ -6,7 +6,7 @@
   "keywords": [
     "pi-package"
   ],
-  "homepage": "https://github.com/Goldziher/basemind",
+  "homepage": "https://github.com/jamon8888/basemind",
   "license": "MIT",
   "author": {
     "name": "Na'aman Hirschfeld",
@@ -14,7 +14,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Goldziher/basemind.git"
+    "url": "git+https://github.com/jamon8888/basemind.git"
   },
   "type": "module",
   "pi": {

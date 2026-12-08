@@ -1,6 +1,6 @@
 # basemind-hermes-plugin
 
-The Hermes plugin for [basemind](https://github.com/Goldziher/basemind) adds public skills, slash commands, agent notifications, and a local MCP bridge.
+The Hermes plugin for [basemind](https://github.com/jamon8888/basemind) adds public skills, slash commands, agent notifications, and a local MCP bridge.
 
 The authoritative package is generated at `plugin/.hermes/package` from
 `plugin/.ai-rulez/hermes/index.py`. This directory retains package tests and compatibility tooling.

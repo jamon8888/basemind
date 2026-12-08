@@ -168,7 +168,7 @@ fn codex_mcp_should_launch_latest_release_from_workspace() {
     let bootstrap = std::fs::read_to_string(repository_root.join("scripts/codex-mcp-launch.mjs"))
         .expect("read Codex MCP bootstrap");
     assert!(
-        bootstrap.contains("https://github.com/Goldziher/basemind/releases/latest"),
+        bootstrap.contains("https://github.com/jamon8888/basemind/releases/latest"),
         "Codex must resolve the latest published release rather than a version range",
     );
     assert!(

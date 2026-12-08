@@ -186,7 +186,7 @@ case "$UPSTREAM_REMOTE_RAW" in
 git@github.com:*) UPSTREAM_URL="https://github.com/${UPSTREAM_REMOTE_RAW#git@github.com:}" ;;
 ssh://git@github.com/*) UPSTREAM_URL="https://github.com/${UPSTREAM_REMOTE_RAW#ssh://git@github.com/}" ;;
 https://*) UPSTREAM_URL="$UPSTREAM_REMOTE_RAW" ;;
-*) UPSTREAM_URL="https://github.com/Goldziher/basemind" ;;
+*) UPSTREAM_URL="https://github.com/jamon8888/basemind" ;;
 esac
 UPSTREAM_URL="${UPSTREAM_URL%.git}"
 

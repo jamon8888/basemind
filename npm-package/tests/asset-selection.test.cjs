@@ -92,15 +92,15 @@ test("checksums file distinguishes the two profiles at one version", () => {
   assert.equal(installer.expectedDigest(sums, "basemind-hacienda-legal-aarch64-apple-darwin.tar.gz"), null);
 });
 
-// Goldziher/basemind is the canonical release source: the repository's upstream
+// jamon8888/basemind is the canonical release source: the repository's upstream
 // remote, Cargo/pyproject metadata, plugin launcher and Homebrew tap all name it.
 // Pin the wrapper to it so a regression to the fork's host is an explicit change.
-test("release URL uses the canonical Goldziher upstream", () => {
+test("release URL uses the canonical jamon8888 repo", () => {
   withPlatform("Linux", "x64", () => {
     withProfile("full", () => {
       const assets = installer.getReleaseAssets();
-      assert.match(assets.archiveUrl, /^https:\/\/github\.com\/Goldziher\/basemind\/releases\/download\//u);
-      assert.match(assets.releaseUrl, /^https:\/\/github\.com\/Goldziher\/basemind\/releases\/tag\//u);
+      assert.match(assets.archiveUrl, /^https:\/\/github\.com\/jamon8888\/basemind\/releases\/download\//u);
+      assert.match(assets.releaseUrl, /^https:\/\/github\.com\/jamon8888\/basemind\/releases\/tag\//u);
     });
   });
 });

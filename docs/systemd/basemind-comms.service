@@ -41,7 +41,7 @@
 
 [Unit]
 Description=basemind comms daemon (singleton broker, sole index writer)
-Documentation=https://github.com/Goldziher/basemind
+Documentation=https://github.com/jamon8888/basemind
 After=default.target
 # Rate-limit restarts here, not in [Service]: systemd moved these keys to [Unit], and a modern
 # systemd ignores them in [Service] with only a warning — a silent loss of the guard.

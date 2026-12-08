@@ -5,7 +5,7 @@
 // ------------------------------------------------------------------------------------------------
 
 //! Maintained fork of `tree-sitter-stack-graphs` (origin repo
-//! <https://github.com/Goldziher/basemind>), originally derived from github/stack-graphs v0.10.0
+//! <https://github.com/jamon8888/basemind>), originally derived from github/stack-graphs v0.10.0
 //! and modernized (tree-sitter 0.26, edition 2024). See `ATTRIBUTIONS.md` for provenance.
 //!
 //! This crate lets you construct [stack graphs][] using tree-sitter's [graph construction DSL][].

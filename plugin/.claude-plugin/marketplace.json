@@ -4,7 +4,7 @@
   "owner": {
     "name": "Na'aman Hirschfeld",
     "email": "nhirschfeld@gmail.com",
-    "url": "https://github.com/Goldziher"
+    "url": "https://github.com/jamon8888"
   },
   "plugins": [
     {
@@ -14,7 +14,7 @@
       "source": "./",
       "category": "developer-tools",
       "license": "MIT",
-      "homepage": "https://github.com/Goldziher/basemind",
+      "homepage": "https://github.com/jamon8888/basemind",
       "keywords": [
         "mcp",
         "agent-context",
@@ -33,7 +33,7 @@
       "author": {
         "name": "Na'aman Hirschfeld",
         "email": "nhirschfeld@gmail.com",
-        "url": "https://github.com/Goldziher"
+        "url": "https://github.com/jamon8888"
       }
     }
   ]

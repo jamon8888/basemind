@@ -23,7 +23,7 @@ case "$TRIPLE" in
 *windows*) die "no Windows release binary is fetched: the upgrade test is not collected there" ;;
 esac
 ASSET="basemind-${TRIPLE}.tar.gz"
-BASE="https://github.com/Goldziher/basemind/releases"
+BASE="https://github.com/jamon8888/basemind/releases"
 
 if command -v sha256sum >/dev/null 2>&1; then
   sha256() { sha256sum "$1" | awk '{print $1}'; }

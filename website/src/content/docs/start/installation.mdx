@@ -24,7 +24,7 @@ agent-comms features, and the slash commands. Pick your coding tool.
   <TabItem label="Claude Code">
     In the session (not your shell), run in order:
 
-    <Code code={`/plugin marketplace add Goldziher/basemind\n/plugin install basemind@basemind`} lang="text" />
+    <Code code={`/plugin marketplace add jamon8888/basemind\n/plugin install basemind@basemind`} lang="text" />
 
     Restart, then run `/bm-statusline` once to turn on the live statusline (a
     one-time step — see [Statusline](#statusline-claude-code)). Recommended:
@@ -34,7 +34,7 @@ agent-comms features, and the slash commands. Pick your coding tool.
   </TabItem>
 
   <TabItem label="Codex">
-    <Code code={`codex plugin marketplace add Goldziher/basemind\ncodex plugin add basemind@basemind`} lang="bash" />
+    <Code code={`codex plugin marketplace add jamon8888/basemind\ncodex plugin add basemind@basemind`} lang="bash" />
 
     In the app: open the **Plugins** sidebar and add basemind. The CLI and IDE
     share one config file.
@@ -43,21 +43,21 @@ agent-comms features, and the slash commands. Pick your coding tool.
   <TabItem label="Cursor">
     In Agent chat: `/add-plugin basemind` (once listed), or go to **Dashboard →
     Settings → Plugins → Team Marketplaces → Import from Repo** and point it at
-    `https://github.com/Goldziher/basemind`.
+    `https://github.com/jamon8888/basemind`.
   </TabItem>
 
   <TabItem label="Gemini CLI">
-    <Code code={`gemini extensions install https://github.com/Goldziher/basemind`} lang="bash" />
+    <Code code={`gemini extensions install https://github.com/jamon8888/basemind`} lang="bash" />
 
     Update later with `gemini extensions update basemind`.
   </TabItem>
 
   <TabItem label="Factory Droid">
-    <Code code={`droid plugin marketplace add https://github.com/Goldziher/basemind\ndroid plugin install basemind@basemind`} lang="bash" />
+    <Code code={`droid plugin marketplace add https://github.com/jamon8888/basemind\ndroid plugin install basemind@basemind`} lang="bash" />
   </TabItem>
 
   <TabItem label="GitHub Copilot CLI">
-    <Code code={`copilot plugin marketplace add Goldziher/basemind\ncopilot plugin install basemind@basemind`} lang="bash" />
+    <Code code={`copilot plugin marketplace add jamon8888/basemind\ncopilot plugin install basemind@basemind`} lang="bash" />
   </TabItem>
 
   <TabItem label="OpenCode">
@@ -68,7 +68,7 @@ agent-comms features, and the slash commands. Pick your coding tool.
   </TabItem>
 
   <TabItem label="Kimi Code">
-    <Code code={`/plugins install https://github.com/Goldziher/basemind`} lang="text" />
+    <Code code={`/plugins install https://github.com/jamon8888/basemind`} lang="text" />
 
     Kimi doesn't support the comms auto-notifications, but the chat tools still
     work.
@@ -97,7 +97,7 @@ agent-comms features, and the slash commands. Pick your coding tool.
   <TabItem label="Pi">
     [Install the basemind program](#install-the-program) first, then install the package:
 
-    <Code code={`pi install git:github.com/Goldziher/basemind`} lang="bash" />
+    <Code code={`pi install git:github.com/jamon8888/basemind`} lang="bash" />
 
     The package includes ten skills and a native extension that loads basemind context at
     session start and after compaction. Pi runs the [CLI](#3-as-a-cli) through its shell tool;
@@ -218,8 +218,8 @@ name installs by default; **hacienda-legal** is the confidential profile
 
 | Channel | Explicit name / choice | Includes |
 |---|---|---|
-| Homebrew (full) | `brew install Goldziher/tap/basemind` | everything |
-| Homebrew (confidential) | `brew install Goldziher/tap/basemind-hacienda-legal` | documents + memory + NER + GraphRAG |
+| Homebrew (full) | `brew install jamon8888/tap/basemind` | everything |
+| Homebrew (confidential) | `brew install jamon8888/tap/basemind-hacienda-legal` | documents + memory + NER + GraphRAG |
 | npm (full) | `pnpm add -g basemind` | everything |
 | npm (confidential) | `BASEMIND_PROFILE=hacienda-legal pnpm add -g basemind`, then run `basemind-hacienda-legal` | documents + memory + NER + GraphRAG |
 | pip (full) | `pip install basemind` | everything |
@@ -227,7 +227,7 @@ name installs by default; **hacienda-legal** is the confidential profile
 | cargo | `cargo install basemind --locked` | code + git only |
 | cargo (full) | `cargo install basemind --features full --locked` | everything |
 | cargo (hacienda-legal) | `cargo install basemind --features hacienda-legal --locked` | confidential profile — see [Legal workspaces](/capabilities/legal-workspaces/) |
-| GitHub releases (full) | `basemind-<triple>.tar.gz` / `.zip` from [releases](https://github.com/Goldziher/basemind/releases) | everything |
+| GitHub releases (full) | `basemind-<triple>.tar.gz` / `.zip` from [releases](https://github.com/jamon8888/basemind/releases) | everything |
 | GitHub releases (confidential) | `basemind-hacienda-legal-<triple>.tar.gz` / `.zip` from the same release | documents + memory + NER + GraphRAG |
 
 The Homebrew / npm / pip / GitHub **full** downloads include documents, OCR,

@@ -7,23 +7,23 @@ Basemind provides code intelligence, git history, document retrieval, shared mem
 Clone the repository, then use the generated `plugin/` directory for local installs:
 
 ```sh
-git clone https://github.com/Goldziher/basemind
+git clone https://github.com/jamon8888/basemind
 cd basemind
 ```
 
 | Runtime | Installation or package entry point |
 |---|---|
-| Claude Code | In-session: `/plugin marketplace add Goldziher/basemind`, then `/plugin install basemind@basemind` |
-| Codex | `codex plugin marketplace add Goldziher/basemind`, then `codex plugin add basemind@basemind` |
+| Claude Code | In-session: `/plugin marketplace add jamon8888/basemind`, then `/plugin install basemind@basemind` |
+| Codex | `codex plugin marketplace add jamon8888/basemind`, then `codex plugin add basemind@basemind` |
 | Cursor | Import the repository in Team Marketplaces; the marketplace points to `plugin/` |
 | Gemini CLI | `gemini extensions install ./plugin --skip-settings` |
-| Factory Droid | `droid plugin marketplace add https://github.com/Goldziher/basemind`, then `droid plugin install basemind@basemind` |
+| Factory Droid | `droid plugin marketplace add https://github.com/jamon8888/basemind`, then `droid plugin install basemind@basemind` |
 | Kimi | Load the generated `plugin/` package with its plugin installer |
 | OpenCode | Add the absolute path to `plugin/.opencode/plugins/basemind.js` to the `plugin` array in `opencode.json` |
 | Hermes | Install the generated wheel below and enable `basemind` |
 | Pi | `pi install ./plugin` |
 | Agent Plugins | Load `plugin/plugin.json` and its sibling resources |
-| GitHub Copilot CLI | `copilot plugin marketplace add Goldziher/basemind`, then `copilot plugin install basemind@basemind`; uses the shared Agent Plugins layout |
+| GitHub Copilot CLI | `copilot plugin marketplace add jamon8888/basemind`, then `copilot plugin install basemind@basemind`; uses the shared Agent Plugins layout |
 
 The MCP launcher downloads the matching published basemind binary. Set `BASEMIND_BIN` to select a
 local build for launcher-based integrations. Hermes and Pi require `basemind` on `PATH`.
@@ -90,7 +90,7 @@ or `git {"mode":"recent"}`. An unknown argument is rejected and line numbers are
 Optional capabilities depend on the installed binary's features. See the [MCP reference](../README.md)
 for arguments and error handling.
 
-Install only the public skills with `npx skills add Goldziher/basemind`. Root `skills/` mirrors the
+Install only the public skills with `npx skills add jamon8888/basemind`. Root `skills/` mirrors the
 ten product skills, including `basemind-multi-agent-room`; maintainer rules and private agents are
 excluded. Claude-style slash commands become prompts or commands where the runtime supports them.
 
@@ -112,7 +112,7 @@ immutable commit; the archive attaches to the requested release. It does not cre
 tag or publish registry packages.
 
 The new npm package requires its first manual bootstrap and a trusted-publisher configuration
-(`npm trust github @goldziher/basemind-plugin --repo Goldziher/basemind --file publish.yaml
+(`npm trust github @goldziher/basemind-plugin --repo jamon8888/basemind --file publish.yaml
 --allow-publish`; without it the OIDC token exchange returns 404 and the publish fails);
 Hermes publishing requires its PyPI trusted publisher. Configure those account settings before
 requesting a release. Existing version 0.29.3 registry packages do not contain these unreleased

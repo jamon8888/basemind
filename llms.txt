@@ -31,9 +31,9 @@ shell/grep/git fallback.**
 - [Configuration](https://basemind.ai/reference/configuration/): `basemind.toml` (repo root or `.config/`), scan and document scoping, per-grammar `[languages]` overrides, the credential exclude floor, operator trust grants (`BASEMIND_ALLOW_*`), daemon caps (`BASEMIND_DAEMON_MAX_*`), feature flags, and layered overrides.
 - [Hosted llms.txt](https://basemind.ai/llms.txt): Always-current docs map, generated from the site (this repo-root file is the hand-curated project map).
 - [llms-full.txt](https://basemind.ai/llms-full.txt): The complete documentation as a single file, for LLM ingestion.
-- [GitHub repository](https://github.com/Goldziher/basemind): Source, issues, and releases.
-- [README](https://github.com/Goldziher/basemind/blob/main/README.md): Installation, feature overview, how it works, and performance.
-- [CHANGELOG](https://github.com/Goldziher/basemind/blob/main/CHANGELOG.md): Release history and schema-version bump notes.
+- [GitHub repository](https://github.com/jamon8888/basemind): Source, issues, and releases.
+- [README](https://github.com/jamon8888/basemind/blob/main/README.md): Installation, feature overview, how it works, and performance.
+- [CHANGELOG](https://github.com/jamon8888/basemind/blob/main/CHANGELOG.md): Release history and schema-version bump notes.
 
 ## Capabilities
 
@@ -46,24 +46,24 @@ shell/grep/git fallback.**
 
 ## Skills
 
-- [basemind](https://github.com/Goldziher/basemind/blob/main/skills/basemind/SKILL.md): Umbrella overview of the whole indexed context layer and tool-routing table.
-- [basemind-code-search](https://github.com/Goldziher/basemind/blob/main/skills/basemind-code-search/SKILL.md): Navigate code without reading files.
-- [basemind-git-history](https://github.com/Goldziher/basemind/blob/main/skills/basemind-git-history/SKILL.md): Git intelligence over the index.
-- [basemind-documents](https://github.com/Goldziher/basemind/blob/main/skills/basemind-documents/SKILL.md): Document RAG.
-- [basemind-comms](https://github.com/Goldziher/basemind/blob/main/skills/basemind-comms/SKILL.md): Agent coordination via explicit threads.
-- [basemind-cli](https://github.com/Goldziher/basemind/blob/main/skills/basemind-cli/SKILL.md): The scriptable CLI surface: a command for every MCP tool.
-- [basemind-scan](https://github.com/Goldziher/basemind/blob/main/skills/basemind-scan/SKILL.md): Build or refresh the index with `basemind scan`.
-- [basemind-doctor](https://github.com/Goldziher/basemind/blob/main/skills/basemind-doctor/SKILL.md): Diagnose and recover basemind when it isn't working.
-- [basemind-stats](https://github.com/Goldziher/basemind/blob/main/skills/basemind-stats/SKILL.md): Session usage dashboard and estimated tokens saved.
-- [multi-agent-room](https://github.com/Goldziher/basemind/blob/main/skills/multi-agent-room/SKILL.md): Orchestrate a team of named subagents in a shared room.
+- [basemind](https://github.com/jamon8888/basemind/blob/main/skills/basemind/SKILL.md): Umbrella overview of the whole indexed context layer and tool-routing table.
+- [basemind-code-search](https://github.com/jamon8888/basemind/blob/main/skills/basemind-code-search/SKILL.md): Navigate code without reading files.
+- [basemind-git-history](https://github.com/jamon8888/basemind/blob/main/skills/basemind-git-history/SKILL.md): Git intelligence over the index.
+- [basemind-documents](https://github.com/jamon8888/basemind/blob/main/skills/basemind-documents/SKILL.md): Document RAG.
+- [basemind-comms](https://github.com/jamon8888/basemind/blob/main/skills/basemind-comms/SKILL.md): Agent coordination via explicit threads.
+- [basemind-cli](https://github.com/jamon8888/basemind/blob/main/skills/basemind-cli/SKILL.md): The scriptable CLI surface: a command for every MCP tool.
+- [basemind-scan](https://github.com/jamon8888/basemind/blob/main/skills/basemind-scan/SKILL.md): Build or refresh the index with `basemind scan`.
+- [basemind-doctor](https://github.com/jamon8888/basemind/blob/main/skills/basemind-doctor/SKILL.md): Diagnose and recover basemind when it isn't working.
+- [basemind-stats](https://github.com/jamon8888/basemind/blob/main/skills/basemind-stats/SKILL.md): Session usage dashboard and estimated tokens saved.
+- [multi-agent-room](https://github.com/jamon8888/basemind/blob/main/skills/multi-agent-room/SKILL.md): Orchestrate a team of named subagents in a shared room.
 
 ## Optional
 
 - [crates.io](https://crates.io/crates/basemind): Install the Rust binary with `cargo install basemind`.
 - [npm](https://www.npmjs.com/package/basemind): Node wrapper that downloads the prebuilt binary.
 - [PyPI](https://pypi.org/project/basemind/): Python wrapper that downloads the prebuilt binary.
-- [Config schema](https://github.com/Goldziher/basemind/blob/main/schema/basemind-config-v1.schema.json): JSON Schema for `basemind.toml`.
-- [.ai-rulez](https://github.com/Goldziher/basemind/tree/main/.ai-rulez): Project rules and skills for agents working in the repo.
-- [Architecture](https://github.com/Goldziher/basemind/blob/main/docs/ARCHITECTURE.md): How the scanner, index, daemon and MCP surface fit together; [upgrading](https://github.com/Goldziher/basemind/blob/main/docs/UPGRADING.md) and the [ADRs](https://github.com/Goldziher/basemind/tree/main/docs/adr).
-- [Benchmarks](https://github.com/Goldziher/basemind/blob/main/benchmarks/README.md): `basemind admin eval`, the retrieval-quality and token-savings harness, with measured results.
-- [Cargo.toml](https://github.com/Goldziher/basemind/blob/main/Cargo.toml): Crate manifest and feature flags (`documents`, `documents-ocr`, `documents-ner`, `documents-ocr-paddle`, `memory`, `comms`, `code-intel`, `code-search`, `full`).
+- [Config schema](https://github.com/jamon8888/basemind/blob/main/schema/basemind-config-v1.schema.json): JSON Schema for `basemind.toml`.
+- [.ai-rulez](https://github.com/jamon8888/basemind/tree/main/.ai-rulez): Project rules and skills for agents working in the repo.
+- [Architecture](https://github.com/jamon8888/basemind/blob/main/docs/ARCHITECTURE.md): How the scanner, index, daemon and MCP surface fit together; [upgrading](https://github.com/jamon8888/basemind/blob/main/docs/UPGRADING.md) and the [ADRs](https://github.com/jamon8888/basemind/tree/main/docs/adr).
+- [Benchmarks](https://github.com/jamon8888/basemind/blob/main/benchmarks/README.md): `basemind admin eval`, the retrieval-quality and token-savings harness, with measured results.
+- [Cargo.toml](https://github.com/jamon8888/basemind/blob/main/Cargo.toml): Crate manifest and feature flags (`documents`, `documents-ocr`, `documents-ner`, `documents-ocr-paddle`, `memory`, `comms`, `code-intel`, `code-search`, `full`).

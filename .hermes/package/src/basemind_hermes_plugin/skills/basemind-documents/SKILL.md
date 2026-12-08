@@ -4,7 +4,7 @@ name: basemind-documents
 license: MIT
 metadata:
     author: Goldziher
-    repository: https://github.com/Goldziher/basemind
+    repository: https://github.com/jamon8888/basemind
 ---
 
 <!--

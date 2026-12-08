@@ -9,7 +9,7 @@ Claude Code session can't be scripted).
 ## What to show (~20–25s)
 
 1. Open a fresh Claude Code session in a real repository with the basemind
-   plugin connected (`/plugin marketplace add Goldziher/basemind`, then install).
+   plugin connected (`/plugin marketplace add jamon8888/basemind`, then install).
 2. Ask something that triggers a code-map tool, e.g. _"where is X defined and
    what calls it?"_ — show `code_symbols`, `code_refs` and
    `code_outline` returning **paths, line numbers, and signatures, not file

@@ -14,7 +14,7 @@ die() {
 }
 
 die_incomplete_release() {
-  die "$1 — the basemind v${VERSION} release looks incomplete (a missing platform asset or checksums file). Update the basemind plugin to a complete release (Claude Code: run \`/plugin update\`); if it persists, report it at https://github.com/Goldziher/basemind/issues"
+  die "$1 — the basemind v${VERSION} release looks incomplete (a missing platform asset or checksums file). Update the basemind plugin to a complete release (Claude Code: run \`/plugin update\`); if it persists, report it at https://github.com/jamon8888/basemind/issues"
 }
 
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-}"
@@ -319,7 +319,7 @@ case "$TRIPLE" in
 *) EXT="tar.gz" ;;
 esac
 
-BASE_URL="https://github.com/Goldziher/basemind/releases/download/v${VERSION}"
+BASE_URL="https://github.com/jamon8888/basemind/releases/download/v${VERSION}"
 ASSET="basemind-${TRIPLE}.${EXT}"
 ASSET_URL="${BASE_URL}/${ASSET}"
 SUMS_URL="${BASE_URL}/basemind_${VERSION}_checksums.txt"
@@ -362,7 +362,7 @@ resolve_latest_tag() {
   local eff tmp
   if have curl; then
     eff="$(curl -fsSL -o /dev/null -w '%{url_effective}' \
-      "https://github.com/Goldziher/basemind/releases/latest" 2>/dev/null || true)"
+      "https://github.com/jamon8888/basemind/releases/latest" 2>/dev/null || true)"
     case "$eff" in
     */releases/tag/*)
       printf '%s\n' "${eff##*/tag/}"
@@ -371,7 +371,7 @@ resolve_latest_tag() {
     esac
   fi
   tmp="$(mktemp)"
-  if fetch "https://api.github.com/repos/Goldziher/basemind/releases/latest" "$tmp" 2>/dev/null; then
+  if fetch "https://api.github.com/repos/jamon8888/basemind/releases/latest" "$tmp" 2>/dev/null; then
     sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$tmp" | head -n1
   fi
   rm -f "$tmp" 2>/dev/null || true
@@ -385,7 +385,7 @@ resolve_latest_tag() {
 published_versions() {
   local tmp
   tmp="$(mktemp)"
-  if fetch "https://api.github.com/repos/Goldziher/basemind/releases?per_page=20" "$tmp" 2>/dev/null; then
+  if fetch "https://api.github.com/repos/jamon8888/basemind/releases?per_page=20" "$tmp" 2>/dev/null; then
     sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p' "$tmp"
   fi
   rm -f "$tmp" 2>/dev/null || true
@@ -397,7 +397,7 @@ published_versions() {
 release_is_installable() {
   local ver="$1" tmp rc=1
   tmp="$(mktemp)"
-  if fetch "https://github.com/Goldziher/basemind/releases/download/v${ver}/basemind_${ver}_checksums.txt" "$tmp" 2>/dev/null &&
+  if fetch "https://github.com/jamon8888/basemind/releases/download/v${ver}/basemind_${ver}_checksums.txt" "$tmp" 2>/dev/null &&
     awk -v f="$ASSET" '{name=$NF; sub(/^[*]/, "", name); if (name == f) found=1} END{exit !found}' "$tmp"; then
     rc=0
   fi

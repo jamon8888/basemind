@@ -6,8 +6,8 @@ display_name = "basemind"
 # SDK tracks the current 2.x release.
 opencode_dependency = "^2.2.5"
 description = "Full AI context layer over MCP — tree-sitter code-map, document RAG (PDF/Office/HTML/email + OCR + reranker), shared agent memory, git history + blame + per-symbol diff. 300+ languages, 10+ coding-agent harnesses, content-addressed Fjall + LanceDB."
-homepage = "https://github.com/Goldziher/basemind"
-repository = "https://github.com/Goldziher/basemind"
+homepage = "https://github.com/jamon8888/basemind"
+repository = "https://github.com/jamon8888/basemind"
 license = "MIT"
 category = "developer-tools"
 keywords = ["mcp", "agent-context", "rag", "code-map", "tree-sitter"]
@@ -19,7 +19,7 @@ include = ["assets/**", "hooks/**", "scripts/**"]
 [plugin.author]
 name = "Na'aman Hirschfeld"
 email = "nhirschfeld@gmail.com"
-url = "https://github.com/Goldziher"
+url = "https://github.com/jamon8888"
 
 [[plugin.mcp]]
 name = "basemind"
@@ -34,7 +34,7 @@ developer_name = "Na'aman Hirschfeld"
 category = "Developer Tools"
 capabilities = ["Interactive", "Read"]
 default_prompt = ["Outline this file.", "What calls `<symbol>` in this repo?", "Where is `<symbol>` defined?", "What changed in this file in the last 20 commits?"]
-website_url = "https://github.com/Goldziher/basemind"
+website_url = "https://github.com/jamon8888/basemind"
 brand_color = "#F97316"
 
 [plugin.hermes]

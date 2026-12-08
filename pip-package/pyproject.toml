@@ -29,8 +29,8 @@ dependencies = ["certifi>=2024.7.4"]
 [project.urls]
 Homepage = "https://basemind.ai"
 Documentation = "https://basemind.ai"
-Repository = "https://github.com/Goldziher/basemind.git"
-Issues = "https://github.com/Goldziher/basemind/issues"
+Repository = "https://github.com/jamon8888/basemind.git"
+Issues = "https://github.com/jamon8888/basemind/issues"
 
 [project.scripts]
 basemind = "basemind.cli:main"

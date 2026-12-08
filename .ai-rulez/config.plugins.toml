@@ -1,6 +1,6 @@
 [[marketplaces]]
 name = "basemind"
-source = "Goldziher/basemind"
+source = "jamon8888/basemind"
 type = "github"
 
 [marketplace]

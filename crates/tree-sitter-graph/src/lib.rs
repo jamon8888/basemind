@@ -4,7 +4,7 @@
 // Please see the LICENSE-APACHE or LICENSE-MIT files in this distribution for license details.
 // ------------------------------------------------------------------------------------------------
 
-//! Maintained fork of `tree-sitter-graph` (origin repo <https://github.com/Goldziher/basemind>),
+//! Maintained fork of `tree-sitter-graph` (origin repo <https://github.com/jamon8888/basemind>),
 //! originally derived from tree-sitter/tree-sitter-graph v0.12.0 and modernized (tree-sitter 0.26,
 //! edition 2024). See `ATTRIBUTIONS.md` for provenance.
 //!

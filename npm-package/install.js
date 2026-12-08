@@ -71,7 +71,7 @@ function getPlatformTriple() {
 function getReleaseAssets() {
   const profile = getProfile();
   const platform = getPlatformTriple();
-  const baseUrl = `https://github.com/Goldziher/basemind/releases/download/v${version}`;
+  const baseUrl = `https://github.com/jamon8888/basemind/releases/download/v${version}`;
   const ext = platform.includes("windows") ? "zip" : "tar.gz";
   const assetName = `${assetPrefix(profile)}-${platform}.${ext}`;
   return {
@@ -80,7 +80,7 @@ function getReleaseAssets() {
     assetName,
     archiveUrl: `${baseUrl}/${assetName}`,
     checksumsUrl: `${baseUrl}/basemind_${version}_checksums.txt`,
-    releaseUrl: `https://github.com/Goldziher/basemind/releases/tag/v${version}`,
+    releaseUrl: `https://github.com/jamon8888/basemind/releases/tag/v${version}`,
   };
 }
 

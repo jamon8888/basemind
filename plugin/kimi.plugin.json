@@ -5,9 +5,9 @@
   "author": {
     "name": "Na'aman Hirschfeld",
     "email": "nhirschfeld@gmail.com",
-    "url": "https://github.com/Goldziher"
+    "url": "https://github.com/jamon8888"
   },
-  "homepage": "https://github.com/Goldziher/basemind",
+  "homepage": "https://github.com/jamon8888/basemind",
   "license": "MIT",
   "keywords": [
     "mcp",
@@ -44,7 +44,7 @@
       "Where is `<symbol>` defined?",
       "What changed in this file in the last 20 commits?"
     ],
-    "websiteURL": "https://github.com/Goldziher/basemind",
+    "websiteURL": "https://github.com/jamon8888/basemind",
     "brandColor": "#F97316"
   }
 }

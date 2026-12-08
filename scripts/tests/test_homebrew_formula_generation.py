@@ -53,7 +53,7 @@ def test_full_formula_stays_a_single_class_on_stdout(tmp_path: Path) -> None:
     # The pre-existing formula contract is unchanged.
     assert 'desc "Full AI context layer over MCP — code-map, document RAG, memory, web, git"' in result.stdout
     assert (
-        'url "https://github.com/Goldziher/basemind/releases/download/v0.39.0/basemind-aarch64-apple-darwin.tar.gz"'
+        'url "https://github.com/jamon8888/basemind/releases/download/v0.39.0/basemind-aarch64-apple-darwin.tar.gz"'
         in result.stdout
     )
     assert 'bin.install_symlink libexec/"basemind"' in result.stdout

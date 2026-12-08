@@ -7,8 +7,8 @@
     "name": "Na'aman Hirschfeld",
     "email": "nhirschfeld@gmail.com"
   },
-  "homepage": "https://github.com/Goldziher/basemind",
-  "repository": "https://github.com/Goldziher/basemind",
+  "homepage": "https://github.com/jamon8888/basemind",
+  "repository": "https://github.com/jamon8888/basemind",
   "license": "MIT",
   "keywords": ["mcp", "agent-context", "rag", "code-map", "tree-sitter"],
   "skills": "./skills/",

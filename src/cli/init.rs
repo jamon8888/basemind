@@ -34,7 +34,7 @@ pub(crate) const END_MARKER: &str = "<!-- END basemind -->";
 /// Fully-commented `basemind.toml` scaffold. Doubles as living documentation: every value shown is
 /// the built-in default, so an unedited file is a no-op. Written to the repo ROOT (committed); the
 /// index it drives lives in the machine-global cache, so nothing is written into the repo.
-pub(crate) const INIT_SCAFFOLD_TOML: &str = r##"# basemind configuration — https://github.com/Goldziher/basemind
+pub(crate) const INIT_SCAFFOLD_TOML: &str = r##"# basemind configuration — https://github.com/jamon8888/basemind
 # Lives at the repo root, or under `.config/` (`.config/basemind.toml` / `.config/basemind/
 # config.toml`), and is meant to be committed. The index (blobs + Fjall) is derived state
 # kept in the machine-global cache under ~/.local/share/basemind/ (override BASEMIND_DATA_HOME),

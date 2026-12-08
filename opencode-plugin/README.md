@@ -1,6 +1,6 @@
 # basemind-opencode
 
-OpenCode and Pi package for [basemind](https://github.com/Goldziher/basemind) — full AI context layer for coding agents.
+OpenCode and Pi package for [basemind](https://github.com/jamon8888/basemind) — full AI context layer for coding agents.
 
 ## Install
 
@@ -32,7 +32,7 @@ The next release adds Pi resources to this existing npm package. Install the
 release. Git installation is also available:
 
 ```sh
-pi install git:github.com/Goldziher/basemind
+pi install git:github.com/jamon8888/basemind
 ```
 
 Pi loads ten skills and a native extension that injects basemind context at
@@ -58,7 +58,7 @@ Pi does not require another registry package.
 - **Agent-comms notifications** (terminal plugin): new messages in the basemind agent-comms
   inbox are surfaced as a toast when a session starts and after tool calls.
 
-See the [main README](https://github.com/Goldziher/basemind#readme) for the full MCP tool
+See the [main README](https://github.com/jamon8888/basemind#readme) for the full MCP tool
 reference, architecture, and configuration.
 
 ## License

@@ -20,8 +20,8 @@ text = "# basemind Hermes plugin\n\nFull AI context layer over MCP — tree-sitt
 basemind = 'basemind_hermes_plugin'
 
 [project.urls]
-Homepage = 'https://github.com/Goldziher/basemind'
-Repository = 'https://github.com/Goldziher/basemind'
+Homepage = 'https://github.com/jamon8888/basemind'
+Repository = 'https://github.com/jamon8888/basemind'
 
 [tool]
 [tool.hatch]

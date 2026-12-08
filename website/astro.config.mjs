@@ -18,9 +18,9 @@ export default defineConfig({
       },
       favicon: "/favicon.svg",
       customCss: ["./src/styles/custom.css"],
-      social: [{ icon: "github", label: "GitHub", href: "https://github.com/Goldziher/basemind" }],
+      social: [{ icon: "github", label: "GitHub", href: "https://github.com/jamon8888/basemind" }],
       editLink: {
-        baseUrl: "https://github.com/Goldziher/basemind/edit/main/website/",
+        baseUrl: "https://github.com/jamon8888/basemind/edit/main/website/",
       },
       head: [
         {
@@ -59,7 +59,7 @@ export default defineConfig({
           details:
             "Operating rule: basemind first, shell/grep/git fallback — prefer its MCP tools " +
             "over reading files, over grep, and over naked git. Curated project map: " +
-            "https://github.com/Goldziher/basemind/blob/main/llms.txt",
+            "https://github.com/jamon8888/basemind/blob/main/llms.txt",
         }),
       ],
       sidebar: [

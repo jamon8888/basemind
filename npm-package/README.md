@@ -6,7 +6,7 @@ web crawl, git history, and agent-to-agent comms so multiple agents coordinate w
 
 <!-- markdownlint-disable-next-line MD013 -->
 [![Docs](https://img.shields.io/badge/docs-basemind.ai-965aff)](https://basemind.ai)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Goldziher/basemind/blob/main/LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/jamon8888/basemind/blob/main/LICENSE)
 [![npm](https://img.shields.io/npm/v/basemind.svg)](https://www.npmjs.com/package/basemind)
 
 Full documentation: **[basemind.ai](https://basemind.ai)**
@@ -45,9 +45,9 @@ Wire `basemind serve` into Claude Code or any MCP client.
 
 ## Full documentation
 
-See the [main README](https://github.com/Goldziher/basemind#readme) for complete docs,
+See the [main README](https://github.com/jamon8888/basemind#readme) for complete docs,
 architecture, MCP tool reference, and per-harness setup instructions.
 
 ## License
 
-[MIT](https://github.com/Goldziher/basemind/blob/main/LICENSE).
+[MIT](https://github.com/jamon8888/basemind/blob/main/LICENSE).

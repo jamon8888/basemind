@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-const RELEASES_LATEST_URL = "https://github.com/Goldziher/basemind/releases/latest";
+const RELEASES_LATEST_URL = "https://github.com/jamon8888/basemind/releases/latest";
 const LATEST_REQUEST_TIMEOUT_MS = 10_000;
 const VERSION_PATTERN = /^v?(\d+\.\d+\.\d+(?:-rc\.\d+)?)$/u;
 const LAUNCHER_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), "mcp-launch.sh");

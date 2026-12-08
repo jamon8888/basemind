@@ -55,14 +55,14 @@ def test_asset_selects_profile_and_triple(monkeypatch, profile, expected):
 
 
 def test_release_url_uses_the_canonical_goldziher_upstream(monkeypatch):
-    """Goldziher is the canonical release source (upstream remote + product
+    """jamon8888 is the canonical release source (upstream remote + product
     metadata); pin it so a regression to the fork's host is an explicit change.
     """
     monkeypatch.setattr(downloader, "_platform_triple", lambda: "x86_64-unknown-linux-gnu")
     archive_url, _, _, checksums_url = downloader._asset("0.39.0", "full")
-    assert archive_url.startswith("https://github.com/Goldziher/basemind/releases/download/v0.39.0/")
+    assert archive_url.startswith("https://github.com/jamon8888/basemind/releases/download/v0.39.0/")
     assert (
-        checksums_url == "https://github.com/Goldziher/basemind/releases/download/v0.39.0/basemind_0.39.0_checksums.txt"
+        checksums_url == "https://github.com/jamon8888/basemind/releases/download/v0.39.0/basemind_0.39.0_checksums.txt"
     )
 
 

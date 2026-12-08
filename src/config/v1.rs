@@ -467,7 +467,7 @@ impl CrawlConfig {
     }
     fn default_user_agent() -> String {
         format!(
-            "basemind/{} (+https://github.com/Goldziher/basemind)",
+            "basemind/{} (+https://github.com/jamon8888/basemind)",
             env!("CARGO_PKG_VERSION")
         )
     }
