@@ -2,7 +2,12 @@
 
 Basemind is a Rust library and CLI providing code navigation, document retrieval,
 git intelligence, memory, and agent coordination over MCP. This file is the shared
-repository entry point for Codex and Claude Code; `CLAUDE.md` imports it.
+repository entry point for agentic CLIs working **on** the codebase (Codex, Claude
+Code, OpenCode, Pi, and any harness that reads `AGENTS.md`). `CLAUDE.md` imports it.
+
+It is not the product documentation for agents **using** Basemind: those instructions
+ship as plugin skills, hooks and slash commands under `skills/`, `commands/`, `hooks/`
+and the harness manifests at the repository root. Keep the two audiences separate.
 
 ## Start here
 
@@ -15,8 +20,27 @@ the reference for the area being changed:
 | Understand runtime, indexing, persistence, or privacy | [Architecture](docs/ARCHITECTURE.md) |
 | Find a capability, build gate, or implementation limitation | [Feature catalog](docs/agents/features.md) |
 | Implement and validate a change | [Development workflow](docs/agents/development.md) |
-| Change Claude Code, Codex, other plugins, or distribution | [Integrations](docs/agents/integrations.md) |
+| Change an agentic CLI adapter (Claude Code, Codex, Cursor, OpenCode, Pi, Hermes, Gemini, Kimi) or distribution | [Integrations](docs/agents/integrations.md) |
 | Cut a release, or fix a failed publish run | [Release runbook](docs/agents/release.md) |
+
+## Agentic CLI surfaces
+
+Adapter work has a canonical source and generated copies. Edit the source, then
+regenerate and verify; do not patch a mirrored file in isolation.
+
+| Surface | Canonical source |
+| --- | --- |
+| Skills / slash commands / hooks | `skills/`, `commands/`, `hooks/` at the repo root |
+| Claude Code / Codex / Cursor plugins | `.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/` + `scripts/mcp-launch.sh` |
+| OpenCode / Pi | `opencode-plugin/basemind.js`, `.pi/extensions/basemind.ts`, root `package.json` |
+| Hermes | `plugin/.ai-rulez/hermes/` (generates `plugin/.hermes/`) |
+| Gemini / Kimi / agent-plugins | `gemini-extension.json`, `kimi.plugin.json`, root `plugin.json` / `mcp.json` |
+
+Use `scripts/sync-plugin-skills.sh` (needs `ai-rulez`), then check
+`.ai-rulez-generated.json` and the manifest smoke tests. The launcher
+(`scripts/mcp-launch.sh`) resolves a published release and `basemind serve` relays
+to the shared daemon; a checkout build is not what a harness normally runs. See
+[Integrations](docs/agents/integrations.md) for the full contract.
 
 ## Repository conventions
 
