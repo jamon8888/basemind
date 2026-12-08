@@ -15,8 +15,9 @@ candidates and drafts were removed. The tag points at the verified build.
 ### Assets shipped
 
 - CLI binaries: macOS (arm64, x86_64, Universal), Linux (x86_64, aarch64), Windows (x86_64).
-- Two profiles: `full` (code, git, documents, memory, web, comms, shells) and
-  `hacienda-legal` (documents, memory, NER, vault, GraphRAG).
+- Three profiles: `full` (code, git, documents, memory, web, comms, shells),
+  `hacienda` (documents, memory, code-search, NER, comms) and `hacienda-legal`
+  (documents, memory, vault, NER, GraphRAG).
 - Installers: Windows `setup.exe`, macOS `.dmg` (both profiles).
 - `basemind_0.40.1_checksums.txt` — verify any asset with SHA-256 before use.
 
@@ -41,9 +42,10 @@ candidates and drafts were removed. The tag points at the verified build.
 | Area | Tools / modes |
 | --- | --- |
 | Code | `outline`, `symbols`, `grep`, `files`, `find`, `definition`, `references`, `callers`, `implementations`, `dependents`, `expand`, `semantic` |
-| Code graph | `calls`, `neighbors`, `path`, `subgraph`, `communities`, `map`, `export`, `display`, `open` |
+| Code graph | `calls`, `neighbors`, `path`, `subgraph`, `communities`, `entities`, `map`, `rag`, `export`, `display`, `open` |
 | Git | `status`, `recent`, `touching`, `by-path`, `churn`, `diff`, `blame`, `symbol-history`, `search` |
 | Documents & memory | `put`, `get`, `list`, `search`, `documents`, `mine`, `proposals`, `accept`, `reject`, `audit` |
+| Vault | `encrypt`, `decrypt`, `find`, `forget`, `inspect` |
 | Web | `scrape`, `crawl`, `map` |
 | Agent coordination | `register`, `thread-start`, `post`, `inbox`, `message`, `ack`, `wait`, `cleanup`, `status` |
 | Agent shells | `spawn`, `send`, `capture`, `kill`, `list`, `broadcast` |
