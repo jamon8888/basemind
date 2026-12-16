@@ -1,8 +1,8 @@
 //! Helper bodies for the 6 memory + document-search MCP tools.
 
-use std::sync::Arc;
 #[cfg(feature = "documents")]
 use std::num::NonZeroUsize;
+use std::sync::Arc;
 #[cfg(feature = "documents")]
 use std::sync::{Mutex, OnceLock};
 
@@ -68,7 +68,9 @@ fn docs_search_memo() -> &'static Mutex<DocsSearchMemo> {
 /// so a cache hit does not claim the original retrieval latency.
 #[cfg(feature = "documents")]
 fn docs_search_cache_get(key: &str) -> Option<SearchDocumentsResponse> {
-    let mut memo = docs_search_memo().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut memo = docs_search_memo()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     memo.entries.get(key).map(|entry| entry.response.clone())
 }
 
@@ -83,7 +85,9 @@ fn docs_search_cache_put(key: String, response: &SearchDocumentsResponse) {
     if bytes > DOCS_SEARCH_CACHE_BYTES {
         return;
     }
-    let mut memo = docs_search_memo().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut memo = docs_search_memo()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(older) = memo.entries.put(
         key,
         CachedDocsSearch {
@@ -128,7 +132,9 @@ mod docs_search_cache_tests {
         for i in 0..20 {
             docs_search_cache_put(format!("key-{i}"), &response(&format!("q-{i}"), i));
         }
-        let memo = docs_search_memo().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let memo = docs_search_memo()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         assert!(memo.entries.len() <= DOCS_SEARCH_CACHE_CAPACITY);
         assert!(memo.bytes <= DOCS_SEARCH_CACHE_BYTES);
     }
