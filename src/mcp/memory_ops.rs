@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::index::IndexDb;
 
-use super::types_memory::{MemoryRecord, Provenance, VerifyState};
+use super::types_memory::{MemoryRecord, MemorySource, Provenance, VerifyState};
 
 /// One memory entry as the cores yield it (and as it crosses the daemon wire): the durable record
 /// fields, with `value` already preview-truncated for `List` results (never truncated for `Get`).
@@ -42,6 +42,8 @@ pub struct WireMemoryEntry {
     pub valid_at: i64,
     /// Micros when the fact was contradicted (`0` = still valid).
     pub invalid_at: i64,
+    /// Where the fact came from, derived at read time from stored tags/provenance.
+    pub source: Option<MemorySource>,
 }
 
 /// Maximum characters of a value surfaced in a `List` entry preview before it is truncated with an
@@ -298,14 +300,18 @@ pub(crate) fn get_core(
         }
         None => None,
     };
-    Ok(record.map(|r| WireMemoryEntry {
-        key: key.to_string(),
-        value: r.value,
-        tags: r.tags,
-        created_at: r.created_at,
-        updated_at: r.updated_at,
-        valid_at: r.valid_at,
-        invalid_at: r.invalid_at,
+    Ok(record.map(|r| {
+        let source = Some(MemorySource::from_record(&r.tags, &r.provenance.files, r.importance));
+        WireMemoryEntry {
+            key: key.to_string(),
+            value: r.value,
+            tags: r.tags,
+            created_at: r.created_at,
+            updated_at: r.updated_at,
+            valid_at: r.valid_at,
+            invalid_at: r.invalid_at,
+            source,
+        }
     }))
 }
 
@@ -411,6 +417,11 @@ pub(crate) fn list_core(idx: &IndexDb, scope: &str, query: &ListQuery<'_>) -> Re
         }
         total += 1;
         if entries.len() < limit {
+            let source = Some(MemorySource::from_record(
+                &record.tags,
+                &record.provenance.files,
+                record.importance,
+            ));
             entries.push(WireMemoryEntry {
                 key: key.to_string(),
                 value: preview(&record.value),
@@ -419,6 +430,7 @@ pub(crate) fn list_core(idx: &IndexDb, scope: &str, query: &ListQuery<'_>) -> Re
                 updated_at: record.updated_at,
                 valid_at: record.valid_at,
                 invalid_at: record.invalid_at,
+                source,
             });
             last_emitted_key = Some(raw_key.to_vec());
         } else {

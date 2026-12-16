@@ -591,6 +591,7 @@ fn wire_to_entry(w: super::memory_ops::WireMemoryEntry) -> MemoryEntry {
         updated_at: w.updated_at,
         valid_at: w.valid_at,
         invalid_at: w.invalid_at,
+        source: w.source,
     }
 }
 
@@ -697,6 +698,7 @@ pub(super) async fn run_memory_search(
         .map(|h| MemorySearchHit {
             key: h.key,
             value: h.value,
+            source: Some(super::types_memory::MemorySource::from_tags(&h.tags)),
             tags: h.tags,
             distance: h.distance,
         })
