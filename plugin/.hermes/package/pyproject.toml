@@ -25,9 +25,6 @@ Repository = 'https://github.com/jamon8888/basemind'
 [project.dependencies]
 mcp = '>=1.0'
 
-[tool.hatch.build.targets.wheel.packages]
-packages = ['src/basemind_hermes_plugin']
-
 [tool]
 [tool.hatch]
 [tool.hatch.build]
