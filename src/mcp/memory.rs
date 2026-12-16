@@ -319,9 +319,15 @@ pub(super) async fn run_memory_put(state: &ServerState, params: MemoryPutParams)
     let (vis_byte, owner) = namespace(state, params.visibility);
     let tags = params.tags.clone().unwrap_or_default();
 
-    let (created_at, updated_at) = memory_put_fjall(state, vis_byte, owner, &params.key, &params.value, &tags).await?;
+    let outcome = memory_put_fjall(state, vis_byte, owner, &params.key, &params.value, &tags).await?;
+    let created_at = outcome.created_at;
+    let updated_at = outcome.updated_at;
+    let deduplicated = outcome.deduplicated;
+    let existing_key = outcome.existing_key;
 
-    if params.embed {
+    // A duplicate already has a LanceDB row under the existing key; writing another one would
+    // create two vectors for the same fact.
+    if params.embed && !deduplicated {
         let embedding = embed_query(state, &params.value).await?;
         let lance = lance_store(state).await?;
         let row = crate::lance::MemoryRow {
@@ -345,6 +351,8 @@ pub(super) async fn run_memory_put(state: &ServerState, params: MemoryPutParams)
         key: params.key,
         created_at,
         updated_at,
+        deduplicated,
+        existing_key,
     })
 }
 
@@ -361,7 +369,7 @@ async fn memory_put_fjall(
     key: &str,
     value: &str,
     tags: &[String],
-) -> Result<(i64, i64), McpError> {
+) -> Result<super::memory_ops::PutOutcome, McpError> {
     #[cfg(all(feature = "comms", any(unix, windows)))]
     if state.shared.daemon_writer {
         use crate::comms::memory_proto::{MemoryOp, MemoryOutcome};
@@ -375,7 +383,17 @@ async fn memory_put_fjall(
         };
         let outcome = super::helpers_comms::dispatch_memory_op(state, op).await?;
         return match outcome {
-            MemoryOutcome::Put { created_at, updated_at } => Ok((created_at, updated_at)),
+            MemoryOutcome::Put {
+                created_at,
+                updated_at,
+                deduplicated,
+                existing_key,
+            } => Ok(super::memory_ops::PutOutcome {
+                created_at,
+                updated_at,
+                deduplicated,
+                existing_key,
+            }),
             other => Err(McpError::internal_error(
                 format!("memory_put: unexpected daemon outcome {other:?}"),
                 None,
