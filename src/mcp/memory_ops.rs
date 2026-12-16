@@ -48,6 +48,71 @@ pub struct WireMemoryEntry {
 /// ellipsis. Mirrors the constant the MCP `memory_list` tool used before the extraction.
 pub(crate) const MEMORY_PREVIEW_CHARS: usize = 200;
 
+/// Result of a `memory_put` core: timestamps, plus whether the content was already stored under a
+/// different key (content-hash dedup). When deduplicated no new row is written.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PutOutcome {
+    pub created_at: i64,
+    pub updated_at: i64,
+    pub deduplicated: bool,
+    pub existing_key: Option<String>,
+}
+
+/// Content fingerprint for dedup: blake3 over `value` plus the sorted tag list, so tag order does
+/// not matter. Per-namespace (scope + visibility + owner).
+fn content_hash(value: &str, tags: &[String]) -> [u8; 32] {
+    let mut sorted = tags.to_vec();
+    sorted.sort();
+    let mut material = Vec::with_capacity(value.len() + sorted.iter().map(|t| t.len() + 1).sum::<usize>());
+    material.extend_from_slice(value.as_bytes());
+    for tag in sorted {
+        material.push(0);
+        material.extend_from_slice(tag.as_bytes());
+    }
+    blake3::hash(&material).into()
+}
+
+/// Find another live key in this namespace with the same content hash.
+fn find_duplicate(
+    idx: &IndexDb,
+    scope: &str,
+    vis_byte: u8,
+    owner: &str,
+    key: &str,
+    hash: &[u8; 32],
+) -> Result<Option<String>, MemoryOpError> {
+    use std::ops::Bound;
+
+    use super::cursor::prefix_upper_bound;
+
+    let ns_prefix = crate::index::keys::memory_by_key_ns_prefix(scope, vis_byte, owner);
+    let lower: Bound<Vec<u8>> = Bound::Included(ns_prefix.clone());
+    let upper_bound: Bound<Vec<u8>> = match prefix_upper_bound(&ns_prefix) {
+        Some(bound) => Bound::Excluded(bound),
+        None => Bound::Unbounded,
+    };
+    let mut duplicate = None;
+    for guard in idx.memory_by_key.range::<Vec<u8>, _>((lower, upper_bound)) {
+        let (raw_key, raw_val) = guard
+            .into_inner()
+            .map_err(|source| MemoryOpError::Fjall { op: "iter", source })?;
+        let Some(other_key) = crate::index::keys::parse_memory_key_only(&raw_key) else {
+            continue;
+        };
+        if other_key == key {
+            continue;
+        }
+        let Ok(record): Result<MemoryRecord, _> = rmp_serde::from_slice(&raw_val) else {
+            continue;
+        };
+        if &content_hash(&record.value, &record.tags) == hash {
+            duplicate = Some(other_key.to_string());
+            break;
+        }
+    }
+    Ok(duplicate)
+}
+
 /// A fjall-side memory operation failed. Kept small and stringly so it maps cleanly to both an
 /// [`McpError`](rmcp::ErrorData) on the local path and a `CommsResponse::Error` on the daemon path.
 #[derive(Debug, thiserror::Error)]
@@ -141,7 +206,19 @@ pub(crate) fn put_core(
     key: &str,
     value: &str,
     tags: &[String],
-) -> Result<(i64, i64), MemoryOpError> {
+) -> Result<PutOutcome, MemoryOpError> {
+    let hash = content_hash(value, tags);
+    if let Some(existing_key) = find_duplicate(idx, scope, vis_byte, owner, key, &hash)? {
+        let record =
+            read_record(idx, scope, vis_byte, owner, &existing_key)?.expect("duplicate key was just read by the scan");
+        return Ok(PutOutcome {
+            created_at: record.created_at,
+            updated_at: record.updated_at,
+            deduplicated: true,
+            existing_key: Some(existing_key),
+        });
+    }
+
     let now = now_micros();
     let existing = read_record(idx, scope, vis_byte, owner, key)?;
     let created_at = existing.as_ref().map(|r| r.created_at).unwrap_or(now);
@@ -173,7 +250,12 @@ pub(crate) fn put_core(
         invalid_at: 0,
     };
     write_record(idx, scope, vis_byte, owner, key, &record)?;
-    Ok((created_at, now))
+    Ok(PutOutcome {
+        created_at,
+        updated_at: now,
+        deduplicated: false,
+        existing_key: None,
+    })
 }
 
 /// Read core for `memory_get`: the full (untruncated) record as a wire entry, or `None`.
@@ -370,8 +452,13 @@ pub(crate) fn run_memory_op(
             value,
             tags,
         } => {
-            let (created_at, updated_at) = put_core(idx, scope, *vis_byte, owner, key, value, tags)?;
-            Ok(MemoryOutcome::Put { created_at, updated_at })
+            let outcome = put_core(idx, scope, *vis_byte, owner, key, value, tags)?;
+            Ok(MemoryOutcome::Put {
+                created_at: outcome.created_at,
+                updated_at: outcome.updated_at,
+                deduplicated: outcome.deduplicated,
+                existing_key: outcome.existing_key,
+            })
         }
         MemoryOp::List {
             vis_byte,
@@ -403,5 +490,19 @@ pub(crate) fn run_memory_op(
         MemoryOp::Delete { vis_byte, owner, key } => Ok(MemoryOutcome::Deleted {
             deleted: delete_core(idx, scope, *vis_byte, owner, key)?,
         }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::content_hash;
+
+    #[test]
+    fn content_hash_is_tag_order_independent_and_value_sensitive() {
+        let a = content_hash("docket 2024-123", &["legal".into(), "fr".into()]);
+        let b = content_hash("docket 2024-123", &["fr".into(), "legal".into()]);
+        let c = content_hash("docket 2024-124", &["legal".into(), "fr".into()]);
+        assert_eq!(a, b);
+        assert_ne!(a, c);
     }
 }
