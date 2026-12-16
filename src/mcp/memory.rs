@@ -413,6 +413,7 @@ pub(super) async fn run_memory_get(state: &ServerState, params: MemoryGetParams)
             vis_byte,
             owner: owner.to_string(),
             key: params.key.clone(),
+            include_invalidated: params.include_invalidated,
         };
         let outcome = super::helpers_comms::dispatch_memory_op(state, op).await?;
         let entry = match outcome {
@@ -432,8 +433,15 @@ pub(super) async fn run_memory_get(state: &ServerState, params: MemoryGetParams)
         .index_db
         .as_ref()
         .ok_or_else(|| McpError::internal_error("memory_by_key index not available", None))?;
-    let entry: Option<MemoryEntry> =
-        super::memory_ops::get_core(idx, &state.shared.scope, vis_byte, owner, &params.key)?.map(wire_to_entry);
+    let entry: Option<MemoryEntry> = super::memory_ops::get_core(
+        idx,
+        &state.shared.scope,
+        vis_byte,
+        owner,
+        &params.key,
+        params.include_invalidated,
+    )?
+    .map(wire_to_entry);
     json_result(&entry)
 }
 
@@ -446,6 +454,8 @@ fn wire_to_entry(w: super::memory_ops::WireMemoryEntry) -> MemoryEntry {
         tags: w.tags,
         created_at: w.created_at,
         updated_at: w.updated_at,
+        valid_at: w.valid_at,
+        invalid_at: w.invalid_at,
     }
 }
 

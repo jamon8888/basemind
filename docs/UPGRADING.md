@@ -1,5 +1,9 @@
 # Upgrading an existing index
 
+## Memory records: bi-temporal fields
+
+`MemoryRecord` now carries `valid_at` and `invalid_at` (epoch micros). Both default to `0` when decoding older msgpack blobs, so no index wipe is needed. A `memory put` whose value contradicts the existing record moves the old record to `memory_archive` with `invalid_at` set instead of deleting it; the live key holds only the current fact. `memory get` returns invalidated records only when asked (MCP `include_archived: true` on the `get` mode, or `include_invalidated: true` on the dedicated get params).
+
 basemind keeps its index in a machine-global cache (`BASEMIND_DATA_HOME`, default
 `~/.local/share/basemind`): per-workspace views, LanceDB tables and git history under
 `cache/workspaces/<key>/`, and one content-addressed blob store under `cache/blobs/v<schema>/` shared

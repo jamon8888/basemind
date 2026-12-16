@@ -38,6 +38,10 @@ pub struct WireMemoryEntry {
     pub created_at: i64,
     /// Micros of the last write.
     pub updated_at: i64,
+    /// Micros when this fact became true.
+    pub valid_at: i64,
+    /// Micros when the fact was contradicted (`0` = still valid).
+    pub invalid_at: i64,
 }
 
 /// Maximum characters of a value surfaced in a `List` entry preview before it is truncated with an
@@ -140,7 +144,25 @@ pub(crate) fn put_core(
 ) -> Result<(i64, i64), MemoryOpError> {
     let now = now_micros();
     let existing = read_record(idx, scope, vis_byte, owner, key)?;
-    let created_at = existing.map(|r| r.created_at).unwrap_or(now);
+    let created_at = existing.as_ref().map(|r| r.created_at).unwrap_or(now);
+
+    // A different value contradicts the old fact. Invalidate it rather than overwriting it in
+    // place: the old record moves to `memory_archive` with `invalid_at = now`, so history stays
+    // queryable and the live key holds only the current fact.
+    if let Some(old) = existing {
+        if old.value != value {
+            let invalidated = MemoryRecord {
+                invalid_at: now,
+                ..old
+            };
+            let raw_key = crate::index::keys::memory_by_key(scope, vis_byte, owner, key);
+            let bytes = rmp_serde::to_vec_named(&invalidated).map_err(MemoryOpError::Serialize)?;
+            idx.memory_archive
+                .insert(raw_key, bytes)
+                .map_err(|source| MemoryOpError::Fjall { op: "insert", source })?;
+        }
+    }
+
     let record = MemoryRecord {
         value: value.to_string(),
         tags: tags.to_vec(),
@@ -150,25 +172,43 @@ pub(crate) fn put_core(
         verified: VerifyState::Unverified,
         last_verified: 0,
         importance: 0.0,
+        valid_at: now,
+        invalid_at: 0,
     };
     write_record(idx, scope, vis_byte, owner, key, &record)?;
     Ok((created_at, now))
 }
 
 /// Read core for `memory_get`: the full (untruncated) record as a wire entry, or `None`.
+/// Invalidated records live in `memory_archive`; they are only returned when explicitly requested.
 pub(crate) fn get_core(
     idx: &IndexDb,
     scope: &str,
     vis_byte: u8,
     owner: &str,
     key: &str,
+    include_invalidated: bool,
 ) -> Result<Option<WireMemoryEntry>, MemoryOpError> {
-    Ok(read_record(idx, scope, vis_byte, owner, key)?.map(|r| WireMemoryEntry {
+    let record = match read_record(idx, scope, vis_byte, owner, key)? {
+        Some(record) => Some(record),
+        None if include_invalidated => {
+            let raw_key = crate::index::keys::memory_by_key(scope, vis_byte, owner, key);
+            let bytes = idx
+                .memory_archive
+                .get(raw_key.as_slice())
+                .map_err(|source| MemoryOpError::Fjall { op: "get", source })?;
+            bytes.and_then(|b| rmp_serde::from_slice(&b).ok())
+        }
+        None => None,
+    };
+    Ok(record.map(|r| WireMemoryEntry {
         key: key.to_string(),
         value: r.value,
         tags: r.tags,
         created_at: r.created_at,
         updated_at: r.updated_at,
+        valid_at: r.valid_at,
+        invalid_at: r.invalid_at,
     }))
 }
 
@@ -311,7 +351,19 @@ pub(crate) fn run_memory_op(
     use crate::comms::memory_proto::{MemoryOp, MemoryOutcome};
 
     match op {
-        MemoryOp::Get { vis_byte, owner, key } => Ok(MemoryOutcome::Got(get_core(idx, scope, *vis_byte, owner, key)?)),
+        MemoryOp::Get {
+            vis_byte,
+            owner,
+            key,
+            include_invalidated,
+        } => Ok(MemoryOutcome::Got(get_core(
+            idx,
+            scope,
+            *vis_byte,
+            owner,
+            key,
+            *include_invalidated,
+        )?)),
         MemoryOp::Put {
             vis_byte,
             owner,

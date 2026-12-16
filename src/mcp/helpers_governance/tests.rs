@@ -42,6 +42,8 @@ fn bare_record() -> MemoryRecord {
         verified: VerifyState::Unverified,
         last_verified: 0,
         importance: 1.0,
+        valid_at: 0,
+        invalid_at: 0,
     }
 }
 
