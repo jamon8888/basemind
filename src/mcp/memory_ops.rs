@@ -232,9 +232,9 @@ pub(crate) fn put_core(
     // A different value contradicts the old fact. Invalidate it rather than overwriting it in
     // place: the old record moves to `memory_archive` with `invalid_at = now`, so history stays
     // queryable and the live key holds only the current fact.
-    if let Some(old) = existing {
+    if let Some(old) = &existing {
         if old.value != value {
-            let invalidated = MemoryRecord { invalid_at: now, ..old };
+            let invalidated = MemoryRecord { invalid_at: now, ..*old };
             let raw_key = crate::index::keys::memory_by_key(scope, vis_byte, owner, key);
             let bytes = rmp_serde::to_vec_named(&invalidated).map_err(MemoryOpError::Serialize)?;
             idx.memory_archive
@@ -243,13 +243,15 @@ pub(crate) fn put_core(
         }
     }
 
+    // Preserve the prior tags only when the value is unchanged.
+    let tags_out = match existing.as_ref() {
+        Some(old) if old.value == value => old.tags.clone(),
+        _ => tags.to_vec(),
+    };
+
     let record = MemoryRecord {
         value: value.to_string(),
-        tags: if old.is_some_and(old.value == value) {
-            old.tags.clone()
-        } else {
-            tags.to_vec()
-        },
+        tags: tags_out,
         created_at,
         updated_at: now,
         provenance: Provenance::default(),
