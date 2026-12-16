@@ -151,10 +151,7 @@ pub(crate) fn put_core(
     // queryable and the live key holds only the current fact.
     if let Some(old) = existing {
         if old.value != value {
-            let invalidated = MemoryRecord {
-                invalid_at: now,
-                ..old
-            };
+            let invalidated = MemoryRecord { invalid_at: now, ..old };
             let raw_key = crate::index::keys::memory_by_key(scope, vis_byte, owner, key);
             let bytes = rmp_serde::to_vec_named(&invalidated).map_err(MemoryOpError::Serialize)?;
             idx.memory_archive
