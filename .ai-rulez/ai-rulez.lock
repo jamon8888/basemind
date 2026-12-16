@@ -2,10 +2,10 @@
 # Refresh it with `ai-rulez lock`; `ai-rulez generate --locked` fails when it is stale.
 
 version = 1
-ai_rulez_version = '5.14.1'
+ai_rulez_version = '5.12.1'
 scope = 'all'
 outputs_pinned = true
-tree = 'sha256:46d2a4f40208d13adeaa4a4a58516061ec0c1753a2a7dded9eb3b1a232a37b32'
+tree = 'sha256:88927b46c2455365109c81231e265d346c694668a86f8616849dd5293961bf72'
 
 [[served]]
 name = 'adr-workflow'
@@ -269,7 +269,7 @@ digest = 'sha256:8e9e2e2500523bdc4e1fe666e365b84984887bfb1a3f3342ecc5582489baecd
 kind = 'rule'
 id = 'basemind-usage'
 path = 'rules/basemind-usage.md'
-digest = 'sha256:80366fb9cd12187515df4139bf34b6ff72e282c1e7afd5da60344a48126b4e2a'
+digest = 'sha256:7bb44f4ce5153983ff2a0b666a10f6d94e5ab66cb8ff1ad8071def47bafb42b8'
 
 [[item]]
 kind = 'rule'
@@ -528,7 +528,7 @@ digest = 'sha256:42c0e94e5af50f667b5bef7edc89db3007e3787fcba4e7a35028b8adfa913df
 
 [[output]]
 path = '.claude/rules/basemind-usage.md'
-digest = 'sha256:a2df51d9a1a11af777b2f220b328d094a2d58ee7538f8c230ccac36b2ff94e48'
+digest = 'sha256:f4d3f41c4c481f3b8c830b75065414ea0ccb0ff3f27507adc0eb4b2162ec3754'
 
 [[output]]
 path = '.claude/rules/branch-hygiene.md'
