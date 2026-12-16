@@ -48,6 +48,9 @@ fn server(root: &std::path::Path) -> BasemindServer {
 }
 
 fn json_of(result: &CallToolResult) -> Value {
+    if let Some(structured) = &result.structured_content {
+        return structured.clone();
+    }
     for content in &result.content {
         if let ContentBlock::Text(text) = content {
             return serde_json::from_str(&text.text).expect("tool payload is JSON");

@@ -26,6 +26,25 @@ use crate::git::CommitInfo;
 use crate::git_history::fts::{self, FtsScope};
 use crate::path::RelPath;
 
+/// Wire format for the git family. ADR-0052/0053 makes the compact TOON table the default text
+/// block for the list-shaped git answers (log, touching, by-path, churn, blame, diff); JSON stays
+/// available as `structured_content` for typed clients and via `--json` on the CLI.
+/// `BASEMIND_WIRE_JSON=1` restores JSON text for clients that cannot parse TOON.
+pub(super) fn git_result<T: serde::Serialize>(value: &T) -> Result<CallToolResult, McpError> {
+    if std::env::var_os("BASEMIND_WIRE_JSON").is_some() {
+        return json_result(value);
+    }
+    super::toon::format_result(value, super::toon::ResponseFormat::Toon)
+}
+
+/// Commit-list answers use one `<sha12> <summary>` row per commit (ADR-0052).
+pub(super) fn git_lean_result<T: serde::Serialize>(value: &T) -> Result<CallToolResult, McpError> {
+    if std::env::var_os("BASEMIND_WIRE_JSON").is_some() {
+        return json_result(value);
+    }
+    super::toon::format_lean_result(value, super::toon::ResponseFormat::Toon, super::toon::LeanRows::GitLog)
+}
+
 /// Fail a mode that was given a field belonging to some other mode.
 ///
 /// Inverted against `allowed` rather than listing every rejected field per mode: with eleven modes
@@ -255,7 +274,7 @@ fn run_status(state: &ServerState) -> Result<CallToolResult, McpError> {
         && s.staged_deleted.is_empty()
         && s.modified.is_empty()
         && s.untracked.is_empty();
-    json_result(&WorkingTreeStatusView {
+    git_result(&WorkingTreeStatusView {
         staged_added: s.staged_added,
         staged_modified: s.staged_modified,
         staged_deleted: s.staged_deleted,
@@ -278,7 +297,7 @@ fn run_recent(state: &ServerState, params: RecentChangesParams) -> Result<CallTo
         Some(c) => {
             let (offset, snapshot_id) = c.decode_in_memory()?;
             if snapshot_id != snapshot {
-                return json_result(&RecentChangesResponse {
+                return git_lean_result(&RecentChangesResponse {
                     commits: Vec::new(),
                     truncated: false,
                     truncated_reason: None,
@@ -316,7 +335,7 @@ fn run_recent(state: &ServerState, params: RecentChangesParams) -> Result<CallTo
     let has_more = commits.len() > skip + page_len || budgeted;
     let next_cursor = has_more.then(|| super::cursor::Cursor::encode_in_memory((skip + page.len()) as u64, snapshot));
     let truncated = repo.is_shallow();
-    json_result(&RecentChangesResponse {
+    git_lean_result(&RecentChangesResponse {
         commits: page,
         budgeted,
         truncated,
@@ -339,7 +358,7 @@ fn run_touching(state: &ServerState, params: CommitsTouchingParams) -> Result<Ca
         Some(c) => {
             let (offset, snapshot_id) = c.decode_in_memory()?;
             if snapshot_id != snapshot {
-                return json_result(&CommitsTouchingResponse {
+                return git_lean_result(&CommitsTouchingResponse {
                     path: params.path,
                     commits: Vec::new(),
                     truncated: false,
@@ -378,7 +397,7 @@ fn run_touching(state: &ServerState, params: CommitsTouchingParams) -> Result<Ca
     let has_more = commits.len() > skip + page_len || budgeted;
     let next_cursor = has_more.then(|| super::cursor::Cursor::encode_in_memory((skip + page.len()) as u64, snapshot));
     let truncated = repo.is_shallow();
-    json_result(&CommitsTouchingResponse {
+    git_lean_result(&CommitsTouchingResponse {
         path: params.path,
         commits: page,
         budgeted,
@@ -407,7 +426,7 @@ fn run_by_path(state: &ServerState, params: FindCommitsByPathParams) -> Result<C
         Some(c) => {
             let (offset, snapshot_id) = c.decode_in_memory()?;
             if snapshot_id != snapshot {
-                return json_result(&FindCommitsByPathResponse {
+                return git_lean_result(&FindCommitsByPathResponse {
                     pattern: params.pattern,
                     window_inspected: window,
                     commits: Vec::new(),
@@ -454,7 +473,7 @@ fn run_by_path(state: &ServerState, params: FindCommitsByPathParams) -> Result<C
     let (hits, budgeted) = budget_commits(hits, params.max_tokens);
     let has_more = has_more || budgeted;
     let next_cursor = has_more.then(|| super::cursor::Cursor::encode_in_memory((skip + hits.len()) as u64, snapshot));
-    json_result(&FindCommitsByPathResponse {
+    git_lean_result(&FindCommitsByPathResponse {
         pattern: params.pattern,
         window_inspected: window,
         commits: hits,
@@ -509,7 +528,7 @@ fn run_churn(state: &ServerState, params: HotFilesParams) -> Result<CallToolResu
     ranked.sort_by(|a, b| b.commits_touching.cmp(&a.commits_touching).then(a.path.cmp(&b.path)));
     ranked.truncate(top_k);
 
-    json_result(&HotFilesResponse {
+    git_result(&HotFilesResponse {
         window_inspected: window,
         total_files_changed,
         files: ranked,
@@ -533,7 +552,7 @@ fn run_search(state: &ServerState, params: SearchGitHistoryParams) -> Result<Cal
         Some(cursor) => {
             let (offset, snapshot_id) = cursor.decode_in_memory()?;
             if snapshot_id != snapshot {
-                return json_result(&SearchGitHistoryResponse {
+                return git_lean_result(&SearchGitHistoryResponse {
                     commits: Vec::new(),
                     partial: false,
                     next_cursor: None,
@@ -579,7 +598,7 @@ fn run_search(state: &ServerState, params: SearchGitHistoryParams) -> Result<Cal
     let has_more = has_more || budgeted;
     let kept = commits.len();
     let next_cursor = has_more.then(|| super::cursor::Cursor::encode_in_memory((skip + kept) as u64, snapshot));
-    json_result(&SearchGitHistoryResponse {
+    git_lean_result(&SearchGitHistoryResponse {
         commits,
         budgeted,
         partial,
