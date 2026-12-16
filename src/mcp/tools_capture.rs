@@ -9,9 +9,9 @@
 use rmcp::ErrorData as McpError;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::CallToolResult;
+use rmcp::schemars;
 use rmcp::tool;
 use serde::{Deserialize, Serialize};
-use rmcp::schemars;
 
 use super::BasemindServer;
 use super::helpers::json_result;
