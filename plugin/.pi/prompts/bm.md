@@ -1,11 +1,12 @@
 ---
-argument-hint: <question about the codebase>
 description: Ask basemind anything about the current codebase — outlines, refs, callers, git history, blame, diffs, docs, memory.
+argument-hint: <question about the codebase>
+name: bm
 ---
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:baf0d05e2f9e493f54ee51a20d04cdca37f071953683a66df7e4673546617f19
+Content-Hash: blake3:a4cae40ce134176c586a8b248fb34523ddf3746a519251d8be82fde9daa14331
 Source-Hash: blake3:68df2cb4f3ebd16709bc7a48d2bb175272defba63947e130e2b8707b82bbe386
 Schema-Version: v1
 -->
@@ -42,7 +43,7 @@ Route the question to the tool that answers it directly:
 | "Who last touched this?" | `git {"mode":"blame","path":"src/scanner.rs"}`; `git {"mode":"blame_symbol","path":"src/scanner.rs","name":"process_file"}` |
 | "What's dirty, or what changed between revisions?" | `git {"mode":"status"}` / `git {"mode":"diff","path":"src/scanner.rs","rev_old":"HEAD~1","rev_new":"HEAD"}` |
 | "Where's the churn?" | CLI only: `basemind git churn` |
-| "Search PDFs/docs in the repo by meaning?" | `memory {"mode":"documents","query":"how releases are versioned"}` |
+| "Search PDFs/docs in the repo by meaning?" | `docs_search {"query":"how releases are versioned"}` |
 | "Recall something remembered earlier?" | `memory {"mode":"search","query":"token rotation"}`, or `{"key":"…"}` / `{"prefix":"…"}` |
 | "Remember this for later sessions?" | `memory {"mode":"put","key":"decision/x","value":"…"}` (delete: `basemind memory delete <key>`) |
 | "Refresh the index after editing code?" | `admin {"mode":"rescan","paths":["src/scanner.rs"]}` |

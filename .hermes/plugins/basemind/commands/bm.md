@@ -6,8 +6,8 @@ name: bm
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:a4cae40ce134176c586a8b248fb34523ddf3746a519251d8be82fde9daa14331
-Source-Hash: blake3:5f65767c5d8cf7aa48fe8e5cb88d9a040cdf4896162b3386a68a37a79b2fef3e
+Content-Hash: blake3:aeefc3f96d4c4e94898fbfa973916d728fea726924e506e7590bd8f66ec245d7
+Source-Hash: blake3:426be11df874c146f01c3c4cedb899e9d514218d701977da71be3ec29431e9ff
 Schema-Version: v1
 -->
 
@@ -43,7 +43,7 @@ Route the question to the tool that answers it directly:
 | "Who last touched this?" | `git {"mode":"blame","path":"src/scanner.rs"}`; `git {"mode":"blame_symbol","path":"src/scanner.rs","name":"process_file"}` |
 | "What's dirty, or what changed between revisions?" | `git {"mode":"status"}` / `git {"mode":"diff","path":"src/scanner.rs","rev_old":"HEAD~1","rev_new":"HEAD"}` |
 | "Where's the churn?" | CLI only: `basemind git churn` |
-| "Search PDFs/docs in the repo by meaning?" | `memory {"mode":"documents","query":"how releases are versioned"}` |
+| "Search PDFs/docs in the repo by meaning?" | `docs_search {"query":"how releases are versioned"}` |
 | "Recall something remembered earlier?" | `memory {"mode":"search","query":"token rotation"}`, or `{"key":"…"}` / `{"prefix":"…"}` |
 | "Remember this for later sessions?" | `memory {"mode":"put","key":"decision/x","value":"…"}` (delete: `basemind memory delete <key>`) |
 | "Refresh the index after editing code?" | `admin {"mode":"rescan","paths":["src/scanner.rs"]}` |
