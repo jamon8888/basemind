@@ -30,7 +30,8 @@ use serde_json::Value;
 /// Wire format an agent can opt into per tool call.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ResponseFormat {
-    /// Compact JSON via the existing `ContentBlock::json` path (the default, backward compatible).
+    /// Compact JSON via the existing `ContentBlock::json` path. Use `format: "json"` to opt in;
+    /// absent format defaults to TOON (ADR-0053).
     Json,
     /// Native TOON for the list array, scalars as `key: value` lines.
     Toon,
@@ -73,7 +74,7 @@ impl LeanRows {
     fn fields(self) -> &'static [&'static str] {
         match self {
             Self::None => &[],
-            Self::Grep => &["path", "line_num", "matched_text"],
+            Self::Grep => &["path", "line_num", "matched_text", "context_before", "context_after"],
             Self::FindFiles => &["path"],
             Self::GitLog => &["short_sha", "summary"],
             Self::Blame => &["start_line", "len", "short_sha"],
@@ -129,7 +130,7 @@ fn lean_encode(value: &Value, lean: LeanRows) -> String {
         lines.push(if row.is_empty() {
             compact_json(item)
         } else {
-            row.join(" ")
+            row.join(" | ")
         });
     }
     lines.join("\n")
