@@ -99,7 +99,9 @@ fn lean_encode(value: &Value, lean: LeanRows) -> String {
         LeanRows::None => return encode(value),
         other => other,
     };
-    let Some(map) = value.as_object() else { return encode(value); };
+    let Some(map) = value.as_object() else {
+        return encode(value);
+    };
     let Some((array_key, items)) = map
         .iter()
         .find(|(_, v)| v.as_array().is_some_and(|a| !a.is_empty()))
@@ -143,8 +145,8 @@ pub(super) fn format_lean_result<T: Serialize>(
     if fmt == ResponseFormat::Json {
         return super::helpers::json_result(value);
     }
-    let json = serde_json::to_value(value)
-        .map_err(|e| McpError::internal_error(format!("toon: serialize: {e}"), None))?;
+    let json =
+        serde_json::to_value(value).map_err(|e| McpError::internal_error(format!("toon: serialize: {e}"), None))?;
     let mut result = CallToolResult::success(vec![ContentBlock::text(lean_encode(&json, lean))]);
     result.structured_content = Some(json);
     Ok(result)
