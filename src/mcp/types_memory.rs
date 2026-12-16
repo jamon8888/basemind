@@ -223,6 +223,47 @@ fn is_zero(value: &i64) -> bool {
     *value == 0
 }
 
+/// Where a recalled fact came from. Kept optional so legacy callers are unaffected.
+#[cfg(feature = "memory")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub(super) struct MemorySource {
+    /// Repo-relative file the fact was derived from, when known.
+    pub path: Option<String>,
+    /// Line in that file, when known.
+    pub line: Option<u32>,
+    /// Audit confidence in `[0,1000]` (importance × 1000). Integer so the wire enum keeps `Eq`.
+    pub confidence: u32,
+    /// `manual`, `mined`, or `auto-capture`.
+    pub origin: String,
+}
+
+#[cfg(feature = "memory")]
+impl MemorySource {
+    /// Derive provenance from the tags and audit fields already stored on a note. No extra
+    /// retrieval at query time: all of this was written when the note was created or audited.
+    pub(super) fn from_record(tags: &[String], files: &[crate::path::RelPath], confidence: f32) -> Self {
+        let origin = if tags.iter().any(|t| t == "auto-capture") {
+            "auto-capture"
+        } else if tags.iter().any(|t| t == "cochange" || t == "skill") {
+            "mined"
+        } else {
+            "manual"
+        };
+        Self {
+            path: files.first().map(|p| p.to_string()),
+            line: None,
+            confidence: (confidence.clamp(0.0, 1.0) * 1000.0) as u32,
+            origin: origin.to_string(),
+        }
+    }
+
+    /// Search hits only carry tags (no Fjall provenance in the Lance row), so their source has
+    /// an origin and a tag-derived confidence of zero.
+    pub(super) fn from_tags(tags: &[String]) -> Self {
+        Self::from_record(tags, &[], 0.0)
+    }
+}
+
 #[cfg(feature = "memory")]
 #[derive(Debug, Serialize, Deserialize, schemars::JsonSchema)]
 pub(super) struct MemoryEntry {
@@ -235,6 +276,8 @@ pub(super) struct MemoryEntry {
     pub valid_at: i64,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub invalid_at: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<MemorySource>,
 }
 
 #[derive(Debug, Deserialize, Serialize, schemars::JsonSchema)]
@@ -294,6 +337,8 @@ pub(super) struct MemorySearchHit {
     pub value: String,
     pub tags: Vec<String>,
     pub distance: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<MemorySource>,
 }
 
 #[cfg(feature = "memory")]
@@ -535,5 +580,14 @@ mod tests {
         assert_eq!(decoded.importance, 0.42);
         assert_eq!(decoded.provenance.symbols.len(), 1);
         assert_eq!(decoded.provenance.symbols[0].structural_hash, Some([7u8; 32]));
+    }
+
+    #[test]
+    fn memory_source_derives_origin_from_tags() {
+        assert_eq!(MemorySource::from_tags(&["cochange".into()]).origin, "mined");
+        assert_eq!(MemorySource::from_tags(&["auto-capture".into()]).origin, "auto-capture");
+        assert_eq!(MemorySource::from_tags(&["skill".into()]).origin, "mined");
+        assert_eq!(MemorySource::from_tags(&[]).origin, "manual");
+        assert_eq!(MemorySource::from_record(&[], &[], 0.42).confidence, 420);
     }
 }
