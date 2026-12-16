@@ -7,7 +7,7 @@ name = 'basemind-hermes-plugin'
 version = '0.40.1rc14'
 description = 'Full AI context layer over MCP — tree-sitter code-map, document RAG (PDF/Office/HTML/email + OCR + reranker), shared agent memory, on-demand web crawl, git history + blame + per-symbol diff. 300+ languages, 10+ coding-agent harnesses, content-addressed Fjall + LanceDB.'
 license = 'MIT'
-requires-python = '>=3.9'
+requires-python = '>=3.11'
 keywords = ['mcp', 'agent-context', 'rag', 'code-map', 'tree-sitter']
 
 [project.readme]
@@ -21,6 +21,9 @@ basemind = 'basemind_hermes_plugin'
 [project.urls]
 Homepage = 'https://github.com/jamon8888/basemind'
 Repository = 'https://github.com/jamon8888/basemind'
+
+[project.dependencies]
+mcp = '>=1.0'
 
 [tool]
 [tool.hatch]

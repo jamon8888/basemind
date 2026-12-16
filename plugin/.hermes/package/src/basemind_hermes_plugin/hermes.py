@@ -307,6 +307,7 @@ TOOL_NAMES = [
     "memory",
     "admin",
     "agents",
+    "docs_search",
 ]
 DISCOVERY_TOOL = "list_tools"
 REQUEST_TIMEOUT_SECONDS = 300
