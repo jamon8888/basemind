@@ -17,9 +17,9 @@ use crate::mcp::BasemindServer;
 use crate::mcp::cursor::Cursor;
 use crate::mcp::mode::MemoryMode;
 use crate::mcp::params::{Lenient, Parameters};
-use crate::mcp::types_memory::{MemoryParams, Visibility};
 #[cfg(feature = "memory")]
 use crate::mcp::tools_capture::CaptureParams;
+use crate::mcp::types_memory::{MemoryParams, Visibility};
 
 use super::choices::ProposalKind;
 use super::render::{Emit, WireFormat, emit, wire};
@@ -266,7 +266,9 @@ pub async fn run(server: &BasemindServer, cmd: MemoryCmd, opts: &Emit, out: &mut
             let key = "memory_capture";
             let r = run_tool(
                 key,
-                server.memory_capture(Parameters(Lenient(CaptureParams { text, dry_run }))).await,
+                server
+                    .memory_capture(Parameters(Lenient(CaptureParams { text, dry_run })))
+                    .await,
             )?;
             return emit(key, &r, opts, out);
         }
