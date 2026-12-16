@@ -1,36 +1,36 @@
 
 [package]
 include = [
-  "/Cargo.toml",
-  "/Cargo.lock",
-  "/src/**",
-  "/README.md",
-  "/LICENSE",
-  "/ATTRIBUTIONS.md",
-  "/build.rs",
-  "/schema/basemind-config-v1.schema.json",
-  "!/src/scanner_filter_tests.rs",
-  "!/src/watcher_tests.rs",
-  "!/src/scanner_docs_security_tests.rs",
-  "!/src/scanner_docs_tests.rs",
-  "!/src/store_blob_tests.rs",
-  "!/src/store_gc_tier_tests.rs",
-  "!/src/comms/client_tests.rs",
-  "!/src/comms/store_tests.rs",
-  "!/src/comms/workspace_pool_tests.rs",
-  "!/src/comms/daemon_tests.rs",
-  "!/src/comms/daemon_forward_tests.rs",
-  "!/src/lance/tests.rs",
-  "!/src/mcp/helpers_calls_scan_tests.rs",
-  "!/src/mcp/helpers_governance/tests.rs",
-  "!/src/mcp/codegraph_tests.rs",
-  "!/src/mcp/index_route_tests.rs",
-  "!/src/mcp/lazy_cache_tests.rs",
-  "!/src/mcp/find_files_tests.rs",
-  "!/src/mcp/map_cache_budget_tests.rs",
-  "!/src/mcp/term_index_tests.rs",
-  "!/src/registry/tests.rs",
-  "!/src/index/writer_tests.rs",
+    "/Cargo.toml",
+    "/Cargo.lock",
+    "/src/**",
+    "/README.md",
+    "/LICENSE",
+    "/ATTRIBUTIONS.md",
+    "/build.rs",
+    "/schema/basemind-config-v1.schema.json",
+    "!/src/scanner_filter_tests.rs",
+    "!/src/watcher_tests.rs",
+    "!/src/scanner_docs_security_tests.rs",
+    "!/src/scanner_docs_tests.rs",
+    "!/src/store_blob_tests.rs",
+    "!/src/store_gc_tier_tests.rs",
+    "!/src/comms/client_tests.rs",
+    "!/src/comms/store_tests.rs",
+    "!/src/comms/workspace_pool_tests.rs",
+    "!/src/comms/daemon_tests.rs",
+    "!/src/comms/daemon_forward_tests.rs",
+    "!/src/lance/tests.rs",
+    "!/src/mcp/helpers_calls_scan_tests.rs",
+    "!/src/mcp/helpers_governance/tests.rs",
+    "!/src/mcp/codegraph_tests.rs",
+    "!/src/mcp/index_route_tests.rs",
+    "!/src/mcp/lazy_cache_tests.rs",
+    "!/src/mcp/find_files_tests.rs",
+    "!/src/mcp/map_cache_budget_tests.rs",
+    "!/src/mcp/term_index_tests.rs",
+    "!/src/registry/tests.rs",
+    "!/src/index/writer_tests.rs",
 ]
 name = "basemind"
 version = "0.40.1-rc.14"
@@ -50,13 +50,15 @@ categories = ["command-line-utilities", "development-tools"]
 # dependency's comment), so machete's unused-dependency scan must skip it.
 ignored = ["serde_toon_format", "rustix"]
 [workspace]
-members = ["crates/lsp-positions", "crates/stack-graphs", "crates/tree-sitter-graph", "crates/tree-sitter-stack-graphs"]
+members = [
+    "crates/lsp-positions",
+    "crates/stack-graphs",
+    "crates/tree-sitter-graph",
+    "crates/tree-sitter-stack-graphs",
+]
 
 [workspace.lints.clippy]
 all = "warn"
-
-[lints]
-workspace = true
 
 [lib]
 name = "basemind"
@@ -66,14 +68,16 @@ path = "src/lib.rs"
 name = "basemind"
 path = "src/main.rs"
 
-[build-dependencies]
-sha2 = "0.11"
-ureq = { version = "3.4", default-features = false, features = ["rustls", "platform-verifier"] }
-
 [features]
 default = []
 
-intelligence = ["dep:xberg", "dep:lancedb", "dep:arrow-array", "dep:arrow-schema", "dep:futures"]
+intelligence = [
+    "dep:xberg",
+    "dep:lancedb",
+    "dep:arrow-array",
+    "dep:arrow-schema",
+    "dep:futures",
+]
 
 # Just the real o200k tokenizer (`xberg::chunking::count_tokens`), used by `basemind admin tokens`
 # and `src/mcp/savings.rs`. `xberg/chunking-tokenizers` is a pure-Rust `tokenizers` crate underneath
@@ -82,55 +86,60 @@ intelligence = ["dep:xberg", "dep:lancedb", "dep:arrow-array", "dep:arrow-schema
 tokenizer = ["dep:xberg", "xberg/chunking-tokenizers"]
 
 documents = [
-  "intelligence",
-  "tokenizer",
-  "xberg/formats",
-  "xberg/analysis",
-  "xberg/embeddings",
-  "xberg/reranker",
-  "xberg/reranker-presets",
-  "xberg/ocr",
-  "xberg/paddle-ocr",
-  "xberg/layout-detection",
-  "xberg/auto-rotate",
-  "xberg/ner-onnx",
-  "xberg/keywords-yake",
-  "xberg/keywords-rake",
-  "xberg/summarization",
-  "xberg/summarization-llm",
-  "xberg/redaction",
-  "xberg/redaction-rehydrate",
-  "xberg/qr-codes",
-  "dep:serde_toon_format",
-  "dep:image",
+    "intelligence",
+    "tokenizer",
+    "xberg/formats",
+    "xberg/analysis",
+    "xberg/embeddings",
+    "xberg/reranker",
+    "xberg/reranker-presets",
+    "xberg/ocr",
+    "xberg/paddle-ocr",
+    "xberg/layout-detection",
+    "xberg/auto-rotate",
+    "xberg/ner-onnx",
+    "xberg/keywords-yake",
+    "xberg/keywords-rake",
+    "xberg/summarization",
+    "xberg/summarization-llm",
+    "xberg/redaction",
+    "xberg/redaction-rehydrate",
+    "xberg/qr-codes",
+    "dep:serde_toon_format",
+    "dep:image",
 ]
 
-code-search = ["intelligence", "xberg/embeddings", "xberg/reranker", "xberg/reranker-presets"]
+code-search = [
+    "intelligence",
+    "xberg/embeddings",
+    "xberg/reranker",
+    "xberg/reranker-presets",
+]
 
 memory = ["intelligence", "xberg/embeddings", "xberg/keywords", "xberg/ner-onnx"]
 
 crawl = ["documents", "dep:crawlberg", "dep:url"]
 
 comms = [
-  "dep:hyper",
-  "dep:hyper-util",
-  "dep:http",
-  "dep:http-body-util",
-  "dep:bytes",
-  "dep:form_urlencoded",
-  "dep:getrandom",
-  "rmcp/transport-streamable-http-server",
+    "dep:hyper",
+    "dep:hyper-util",
+    "dep:http",
+    "dep:http-body-util",
+    "dep:bytes",
+    "dep:form_urlencoded",
+    "dep:getrandom",
+    "rmcp/transport-streamable-http-server",
 ]
 
 shells = ["dep:rmux-sdk", "dep:rmux-server", "dep:rmux-client"]
 
 code-intel-js = [
-  "dep:oxc_allocator",
-  "dep:oxc_parser",
-  "dep:oxc_semantic",
-  "dep:oxc_span",
-  "dep:oxc_syntax",
-  "dep:oxc_resolver",
+    "dep:oxc_allocator",
+    "dep:oxc_parser",
+    "dep:oxc_semantic",
+    "dep:oxc_span",
+    "dep:oxc_syntax",
+    "dep:oxc_resolver",
 ]
 
 code-intel-stack = ["dep:stack-graphs", "dep:tree-sitter-graph", "dep:tree-sitter-stack-graphs"]
@@ -144,7 +153,16 @@ code-intel = ["code-intel-js", "code-intel-stack"]
 # the planner loads the model's own `tokenizer.json` with the same crate.
 ner-candle = ["documents", "xberg/ner-candle-backend", "dep:tokenizers"]
 
-full = ["documents", "memory", "crawl", "comms", "shells", "code-intel", "code-search", "ner-candle"]
+full = [
+    "documents",
+    "memory",
+    "crawl",
+    "comms",
+    "shells",
+    "code-intel",
+    "code-search",
+    "ner-candle",
+]
 
 # Minimal feature set for hacienda integration:
 # - documents: xberg document extraction + redaction (required by ner-candle)
@@ -177,7 +195,13 @@ intel-macos = ["full", "ort-dynamic"]
 # rmcp's direct stdio transport in this profile. Also excluded are shells,
 # crawl, code-intel and code-search — a client folder is documents, not code.
 hacienda-legal = ["documents", "memory", "ner-candle", "graphrag"]
-graphrag = ["documents", "dep:lance-graph", "dep:arrow-select", "dep:arrow-ipc", "dep:arrow56"]
+graphrag = [
+    "documents",
+    "dep:lance-graph",
+    "dep:arrow-select",
+    "dep:arrow-ipc",
+    "dep:arrow56",
+]
 test-support = ["dep:tempfile"]
 
 ort-dynamic = ["xberg?/ort-dynamic"]
@@ -191,14 +215,14 @@ arc-swap = "1.9.2"
 # ~keep Arrow major 58 matches LanceDB 0.40 so public schema and array types share one identity.
 # Bumping past 58 forks arrow into two versions and breaks Scannable/Schema type identity. ~keep
 arrow-array = { version = "=58", optional = true }
-arrow-schema = { version = "=58", optional = true }
-# graphrag: `concat_batches` over the graph table batches handed to lance-graph's Cypher
-# engine. Same `=58` pin as arrow-array/arrow-schema (see the fork note above).
-arrow-select = { version = "=58", optional = true }
 # graphrag: lance-graph 0.5.4 still builds against arrow 56 while lancedb 0.40 is on
 # arrow 58. The graph bridge crosses the boundary with an in-memory IPC roundtrip
 # (writer on 58, reader on 56) — see `batch_to_v56` in lance/graphrag.rs.
 arrow-ipc = { version = "=58", optional = true }
+arrow-schema = { version = "=58", optional = true }
+# graphrag: `concat_batches` over the graph table batches handed to lance-graph's Cypher
+# engine. Same `=58` pin as arrow-array/arrow-schema (see the fork note above).
+arrow-select = { version = "=58", optional = true }
 arrow56 = { package = "arrow", version = "=56.2", default-features = false, features = ["ipc"], optional = true }
 base64 = "0.23"
 blake3 = "1"
@@ -226,12 +250,21 @@ http-body-util = { version = "0.1", optional = true }
 hyper = { version = "1", features = ["server", "http1", "http2"], optional = true }
 hyper-util = { version = "0.1", features = ["server-auto", "tokio"], optional = true }
 ignore = "0.4"
+image = { version = "0.25.10", default-features = false, features = [
+    "png",
+    "jpeg",
+    "webp",
+    "bmp",
+    "tiff",
+    "gif",
+    "pnm",
+], optional = true }
 jsonschema = "0.58"
+lance-graph = { version = "0.5.4", optional = true }
 # ~keep `remote` is enabled only because lancedb 0.38-0.40 do not compile without it: `error.rs`
 # ~keep gates `Error::Http` behind `#[cfg(feature = "remote")]` while `job.rs` uses it unconditionally.
 # ~keep It pulls tonic/arrow-flight/reqwest in but nothing is invoked; drop it once upstream fixes the gate.
 lancedb = { version = "0.40.0", features = ["remote"], optional = true }
-lance-graph = { version = "0.5.4", optional = true }
 libc = "0.2"
 # ~keep `extended` exposes `mi_option_set`, used by `alloc_tag` to retag the heap off `VM_MEMORY_IOACCELERATOR`.
 libmimalloc-sys = { version = "0.1", features = ["extended"] }
@@ -251,11 +284,11 @@ rayon = "1"
 regex = "1.13.1"
 regex-syntax = "0.8"
 rmcp = { version = "3.9", default-features = false, features = [
-  "server",
-  "macros",
-  "schemars",
-  "transport-async-rw",
-  "transport-io",
+    "server",
+    "macros",
+    "schemars",
+    "transport-async-rw",
+    "transport-io",
 ] }
 rmp-serde = "1"
 rmux-client = { version = "0.10", default-features = false, optional = true }
@@ -274,17 +307,21 @@ stack-graphs = { package = "basemind-stack-graphs", version = "0.14.1", path = "
 streaming-iterator = "0.1"
 tempfile = { version = "3", optional = true }
 thiserror = "2"
+# #71: same crate as `xberg-gliner`'s candle path, so the window planner's token
+# counts are the backend's counts, not an estimate. Same feature set to avoid a
+# divergent feature resolution.
+tokenizers = { version = "0.23", optional = true, default-features = false, features = ["fancy-regex"] }
 tokio = { version = "1", features = [
-  "rt-multi-thread",
-  "macros",
-  "signal",
-  "sync",
-  "io-util",
-  "io-std",
-  "time",
-  "net",
-  "fs",
-  "process",
+    "rt-multi-thread",
+    "macros",
+    "signal",
+    "sync",
+    "io-util",
+    "io-std",
+    "time",
+    "net",
+    "fs",
+    "process",
 ] }
 tokio-util = { version = "0.7", features = ["codec"] }
 toml = "1.1"
@@ -297,38 +334,32 @@ tree-sitter-stack-graphs = { package = "basemind-tree-sitter-stack-graphs", vers
 url = { version = "2", features = ["serde"], optional = true }
 # Keep this repository's lockfile on 1.3.9: newer xberg releases fail the bundled ORT link step in CI.
 xberg = { version = "1.3.9", default-features = false, features = ["tokio-runtime", "simd-utf8"], optional = true }
-image = { version = "0.25.10", default-features = false, features = [
-  "png",
-  "jpeg",
-  "webp",
-  "bmp",
-  "tiff",
-  "gif",
-  "pnm",
-], optional = true }
-# #71: same crate as `xberg-gliner`'s candle path, so the window planner's token
-# counts are the backend's counts, not an estimate. Same feature set to avoid a
-# divergent feature resolution.
-tokenizers = { version = "0.23", optional = true, default-features = false, features = ["fancy-regex"] }
 zstd = "0.14.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 mach2 = "0.7"
 
+[build-dependencies]
+sha2 = "0.11"
+ureq = { version = "3.4", default-features = false, features = ["rustls", "platform-verifier"] }
+
 [dev-dependencies]
-basemind = { path = ".", features = ["test-support"] }
-criterion = { version = "0.8", features = ["html_reports"] }
-form_urlencoded = "1"
-insta = "1"
 # #71: the windowing unit tests build a tokenizer that costs one token per
 # word; `tokenizers` names its vocab map with `ahash`, so the tests can spell
 # the type the builder asks for.
 ahash = "0.8"
+basemind = { path = ".", features = ["test-support"] }
+criterion = { version = "0.8", features = ["html_reports"] }
+form_urlencoded = "1"
+insta = "1"
 proptest = "1"
 rmcp = { version = "3.9", features = ["client", "transport-async-rw", "transport-child-process"] }
 tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "test-util"] }
 wiremock = "0.6"
+
+[lints]
+workspace = true
 
 # Keep local debug and test artifacts small enough to link quickly. Most CI jobs use this setting
 # through CARGO_PROFILE_{DEV,TEST}_DEBUG; Linux full and hacienda-legal use 0 to limit disk use.
@@ -336,13 +367,13 @@ wiremock = "0.6"
 [profile.dev]
 debug = 1
 
-[profile.test]
-debug = 1
-
 # ~keep `version::build_id` streams the whole executable (~1.3 GB in a debug build) through blake3;
 # ~keep unoptimized that takes 10+ s and tripped the comms request timeouts in debug test runs.
 [profile.dev.package.blake3]
 opt-level = 3
+
+[profile.test]
+debug = 1
 
 [profile.release]
 lto = "thin"

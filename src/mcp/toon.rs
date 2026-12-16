@@ -123,7 +123,7 @@ fn lean_encode(value: &Value, lean: LeanRows) -> String {
         };
         let row: Vec<String> = fields
             .iter()
-            .filter_map(|f| obj.get(*f).map(|v| scalar(v)))
+            .filter_map(|f| obj.get(*f).map(scalar))
             .filter(|s| !s.is_empty())
             .collect();
         lines.push(if row.is_empty() {
