@@ -90,6 +90,10 @@ enum Cmd {
     /// Shared agent memory + document search (needs `--features memory,documents`).
     #[command(subcommand)]
     Memory(basemind::cli::memory::MemoryCmd),
+    /// Search indexed documents directly (needs `--features documents`).
+    #[cfg(feature = "documents")]
+    #[command(subcommand)]
+    Docs(basemind::cli::documents::DocsCmd),
     /// On-demand web ingestion (needs `--features crawl`). Withheld from the confidential
     /// `hacienda-legal` profile, which must not expose crawl at all.
     #[cfg(not(feature = "hacienda-legal"))]
@@ -345,6 +349,8 @@ fn run() -> Result<()> {
             dispatch(basemind::cli::ToolCmd::Graph(g))
         }
         Cmd::Memory(m) => dispatch(basemind::cli::ToolCmd::Memory(m)),
+        #[cfg(feature = "documents")]
+        Cmd::Docs(d) => dispatch(basemind::cli::ToolCmd::Docs(d)),
         #[cfg(not(feature = "hacienda-legal"))]
         Cmd::Web(w) => dispatch(basemind::cli::ToolCmd::Web(w)),
         #[cfg(all(feature = "shells", any(unix, windows)))]

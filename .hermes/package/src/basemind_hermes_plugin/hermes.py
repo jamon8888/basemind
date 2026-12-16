@@ -1,6 +1,6 @@
 # AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-# Content-Hash: blake3:6d87964c5d11e6c94d524882f3c1de25617f6b4af9d2affda4a454192057ab81
-# Source-Hash: blake3:5f65767c5d8cf7aa48fe8e5cb88d9a040cdf4896162b3386a68a37a79b2fef3e
+# Content-Hash: blake3:4c1969750198212dd4ed1e0a622dc1f1b92485199418bc5750f8110bfc2dcf10
+# Source-Hash: blake3:426be11df874c146f01c3c4cedb899e9d514218d701977da71be3ec29431e9ff
 # Schema-Version: v1
 
 """Hermes Agent plugin registration for basemind.
@@ -53,7 +53,7 @@ _DISCIPLINE = (
     'code {"mode":"grep","pattern":"cache_root("} instead of shelling out to ripgrep; '
     'code {"mode":"find","query":"readme"} to locate a file; git {"mode":"recent"}, git {"mode":"blame","path":"src/store.rs"} '
     "and git {\"mode\":\"status\"} instead of git log, blame, status and diff; "
-    'memory {"mode":"documents","query":"how releases are versioned"} for markdown, config, data and PDF files '
+    'docs_search {"query":"how releases are versioned"} for markdown, config, data and PDF files '
     "(the code tools cover code only); admin {\"mode\":\"rescan\"} after edits instead of reconnecting. "
     "Do not re-read a file basemind already mapped."
 )

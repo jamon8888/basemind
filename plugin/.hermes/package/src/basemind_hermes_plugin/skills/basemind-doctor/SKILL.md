@@ -9,8 +9,8 @@ metadata:
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:ecb7fc5081b4291793e76ac603f208c7bd7863a014431a4223d01dc84ace95f8
-Source-Hash: blake3:68df2cb4f3ebd16709bc7a48d2bb175272defba63947e130e2b8707b82bbe386
+Content-Hash: blake3:5e04570912d82e2e09dace4b7ac44035a7c8faa9453e29bd3bb00328621d39ff
+Source-Hash: blake3:eed537d474220e1c40274f69cc4caca3f53a91b39f1b2d040860c8104099b74c
 Schema-Version: v1
 -->
 
@@ -41,7 +41,7 @@ basemind status
   it: `basemind scan` (see the `basemind-scan` skill / `/bm-scan`).
 - Healthy `file_count` → the index is fine; the problem is the server connection (step 4).
 - `code:outline` says a README, JSON, YAML or TOML file "is a document, not code" → expected, not a
-  fault. Use `memory {"mode":"documents","query":"…"}` (or Read the file).
+  fault. Use `docs_search {"query":"…"}` (or Read the file).
 - A tool result with `isError` names its own fix: follow it (`admin:rescan`, `code:find`, the
   missing Cargo feature) before diagnosing further.
 - A `notice` of `warming_up` / `building_index` means the index is still loading: wait and retry

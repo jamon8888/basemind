@@ -24,11 +24,34 @@ Web pages scraped or crawled into the same store are searchable the same way.
 
 ## Core tool
 
-### `memory` mode `documents`
+### `docs_search`
 
-Semantic search across PDFs, Office, HTML, email, images (OCR), and web pages. Returns
-chunk-level hits with path, matched text, byte span, vector distance, and — when enabled
-at scan time — cross-encoder rerank score, named entities, and document summary. CLI:
+The first-class document-search tool and CLI command. It runs the same retrieval as
+`memory` mode `documents` — `basemind docs search "<query>"` is the direct surface.
+Takes `query`, `limit`, `mime_type`, `doc_type`, `section`, `jurisdiction`, `doc_date`,
+`scope`, `entity_category`, `keywords_contains`, `cursor`, `max_tokens` and `format:
+"toon"`. Returns chunk-level hits with path, matched text, byte span, vector distance,
+and — when enabled at scan time — cross-encoder rerank score, named entities, and
+document summary.
+
+Repeated identical queries and pagination reuse a bounded ranked-list memo (16 entries,
+4 MiB) instead of running retrieval and the cross-encoder again. The memo is keyed on the
+query fingerprint, the index generation and the cursor, so a rescan cannot return stale
+ranks; per-call config overrides are never replayed. A cache hit reports its own, much
+smaller `elapsed_us`.
+
+```json
+{
+  "query": "how is the index schema versioned",
+  "limit": 10,
+  "entity_category": "PERSON"
+}
+```
+
+### `memory` mode `documents` (compatibility alias)
+
+The original mode-dispatched entry point. It is kept as an alias of `docs_search` so
+existing agents and scripts keep working; new callers should use the tool above. CLI:
 `basemind memory documents`.
 
 ```json

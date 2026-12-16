@@ -126,6 +126,8 @@ pub fn table() -> Vec<Row> {
         pair("memory", "get", "memory get"),
         pair("memory", "list", "memory list"),
         pair("memory", "search", "memory search"),
+        // First-class document search: a standalone MCP tool, not a mode-dispatched domain
+        cli_only("docs search", "realises the standalone `docs_search` MCP tool"),
         pair("memory", "delete", "memory delete"),
         pair("memory", "audit", "memory audit"),
         pair("memory", "documents", "memory documents"),

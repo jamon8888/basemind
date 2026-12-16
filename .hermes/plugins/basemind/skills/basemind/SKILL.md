@@ -9,8 +9,8 @@ metadata:
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:473d28f8edbca9fcda593d595483e89df6e6ce930c06baa1800f1250cbca0812
-Source-Hash: blake3:5f65767c5d8cf7aa48fe8e5cb88d9a040cdf4896162b3386a68a37a79b2fef3e
+Content-Hash: blake3:c13ef1f2824184023d4803461ebceb658788abfcc2d7941ebd0e86c821479017
+Source-Hash: blake3:426be11df874c146f01c3c4cedb899e9d514218d701977da71be3ec29431e9ff
 Schema-Version: v1
 -->
 
@@ -105,7 +105,7 @@ Drop to raw shell, grep, or git only when no basemind tool covers the question.
 | "What's dirty in the working tree?" | `git {"mode":"diff"}` |
 | "What did I change in file F?" | `git {"mode":"diff","path":"src/store.rs"}` |
 | "Diff file F between revisions" | `git {"mode":"diff","path":"src/store.rs","rev_old":"HEAD~1","rev_new":"HEAD"}` |
-| "Search PDFs / markdown / config / data files" | `memory {"mode":"documents","query":"how releases are versioned"}` |
+| "Search PDFs / markdown / config / data files" | `docs_search {"query":"how releases are versioned"}` |
 | "Remember this for future sessions" | `memory {"mode":"put","key":"decision/auth-tokens","value":"Tokens rotate every 24h.","tags":["auth"]}` |
 | "Recall something stored earlier" | `memory {"mode":"search","query":"token rotation"}` |
 | "What's indexed? What's HEAD / branch?" | `admin {"mode":"status"}` |

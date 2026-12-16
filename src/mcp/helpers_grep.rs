@@ -37,6 +37,13 @@ const GREP_BYTE_BUDGET: u64 = 2 * 1024 * 1024 * 1024;
 /// `total_files_matched` are exact for the scanned window. Supports in-memory pagination via
 /// `cursor` / `next_cursor` on the same `encode_in_memory(offset, generation)` scheme as
 /// `list_files`.
+fn grep_result<T: serde::Serialize>(
+    value: &T,
+    format: super::toon::ResponseFormat,
+) -> Result<rmcp::model::CallToolResult, rmcp::ErrorData> {
+    super::toon::format_lean_result(value, format, super::toon::LeanRows::Grep)
+}
+
 pub(super) async fn run_workspace_grep(
     state: &ServerState,
     params: WorkspaceGrepParams,
@@ -50,7 +57,7 @@ pub(super) async fn run_workspace_grep(
         Some(c) => {
             let (offset, snapshot_id) = c.decode_in_memory()?;
             if snapshot_id != generation {
-                return super::toon::format_result(
+                return grep_result(
                     &WorkspaceGrepResponse {
                         pattern: params.pattern,
                         total_files_matched: 0,
@@ -143,7 +150,7 @@ pub(super) async fn run_workspace_grep(
         (budget.items, false, next_cursor)
     };
 
-    super::toon::format_result(
+    grep_result(
         &WorkspaceGrepResponse {
             pattern: params.pattern,
             total_files_matched,

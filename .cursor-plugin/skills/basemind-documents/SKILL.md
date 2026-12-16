@@ -45,11 +45,11 @@ for prose and documents.
 
 | Question | MCP call | CLI |
 |---|---|---|
-| "Search the docs by meaning?" | `memory {"mode":"documents","query":"how releases are versioned"}` | `basemind memory documents "how releases are versioned"` |
-| "Search Jupyter notebooks by meaning?" | `memory {"mode":"documents","query":"…","mime_type":"application/x-ipynb+json"}` | `basemind memory documents "…" --mime-type application/x-ipynb+json` |
-| "Filter by file type?" | `memory {"mode":"documents","query":"…","mime_type":"application/pdf"}` | `basemind memory documents "…" --mime-type application/pdf` |
-| "Narrow to docs naming an entity category?" (needs a build with `documents-ner`) | `memory {"mode":"documents","query":"…","entity_category":"PERSON"}` | `basemind memory documents "…" --entity PERSON` |
-| "Narrow to docs with a keyword?" | `memory {"mode":"documents","query":"…","keywords_contains":"rate limit"}` | `basemind memory documents "…" --keywords "rate limit"` |
+| "Search the docs by meaning?" | `docs_search {"query":"how releases are versioned"}` | `basemind docs search "how releases are versioned"` |
+| "Search Jupyter notebooks by meaning?" | `docs_search {"query":"…","mime_type":"application/x-ipynb+json"}` | `basemind docs search "…" --mime-type application/x-ipynb+json` |
+| "Filter by file type?" | `docs_search {"query":"…","mime_type":"application/pdf"}` | `basemind docs search "…" --mime-type application/pdf` |
+| "Narrow to docs naming an entity category?" (needs a build with `documents-ner`) | `docs_search {"query":"…","entity_category":"PERSON"}` | `basemind docs search "…" --entity PERSON` |
+| "Narrow to docs with a keyword?" | `docs_search {"query":"…","keywords_contains":"rate limit"}` | `basemind docs search "…" --keywords "rate limit"` |
 | "Remember this for future sessions?" | `memory {"mode":"put","key":"decision/auth-tokens","value":"Tokens rotate every 24h.","tags":["auth"]}` | `basemind memory put decision/auth-tokens "Tokens rotate every 24h." --tag auth` |
 | "Recall a note by meaning?" | `memory {"mode":"search","query":"token rotation"}` | `basemind memory search "token rotation"` |
 | "Read one note by key?" | `memory {"mode":"get","key":"decision/auth-tokens"}` | `basemind memory get decision/auth-tokens` |
@@ -67,11 +67,11 @@ carries a matching entity category or keyword (AND-combined when both are set).
 ## Examples
 
 ```text
-memory {"mode":"documents","query":"how is the index schema versioned","limit":5}
+docs_search {"query":"how is the index schema versioned","limit":5}
 → docs/architecture.pdf#chunk3  rerank 0.91  "INDEX_SCHEMA_VER reads from RELEASE_MINOR…"
   README.md#chunk12             rerank 0.74  "…wipe-on-mismatch rebuilds from source…"
 
-memory {"mode":"documents","query":"rate limiting","mime_type":"text/html"}
+docs_search {"query":"rate limiting","mime_type":"text/html"}
 → docs/site/limits.html#chunk1  rerank 0.88  "requests are capped at …"
 ```
 

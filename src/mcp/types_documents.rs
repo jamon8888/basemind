@@ -109,7 +109,7 @@ pub(crate) struct DocumentSearchHit {
 }
 
 #[cfg(feature = "documents")]
-#[derive(Debug, Serialize, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub(crate) struct SearchDocumentsResponse {
     pub query: String,
     /// True when a max_tokens budget dropped trailing hits.

@@ -68,6 +68,7 @@ basemind scan          # build the index
 basemind code symbols parseQuery
 basemind code references processFile
 basemind git blame src/main.rs
+basemind docs search "docket 2024-123"   # search indexed documents (PDF/Office/email/…)
 ```
 
 For MCP clients, register the stdio server:

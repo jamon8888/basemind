@@ -41,7 +41,7 @@ basemind status
   it: `basemind scan` (see the `basemind-scan` skill / `/bm-scan`).
 - Healthy `file_count` → the index is fine; the problem is the server connection (step 4).
 - `code:outline` says a README, JSON, YAML or TOML file "is a document, not code" → expected, not a
-  fault. Use `memory {"mode":"documents","query":"…"}` (or Read the file).
+  fault. Use `docs_search {"query":"…"}` (or Read the file).
 - A tool result with `isError` names its own fix: follow it (`admin:rescan`, `code:find`, the
   missing Cargo feature) before diagnosing further.
 - A `notice` of `warming_up` / `building_index` means the index is still loading: wait and retry
