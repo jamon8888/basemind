@@ -30,6 +30,9 @@ pub enum MemoryOp {
         owner: String,
         /// The memory key.
         key: String,
+        /// Also return a contradicted record from `memory_archive`, with `invalid_at` set.
+        #[serde(default)]
+        include_invalidated: bool,
     },
     /// Upsert a record (read-modify-write preserving `created_at`). Returns [`MemoryOutcome::Put`].
     Put {

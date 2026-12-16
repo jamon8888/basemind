@@ -90,7 +90,7 @@ fn supplied(p: &MemoryParams) -> [(&'static str, bool); 26] {
 fn accepted(mode: MemoryMode) -> &'static [&'static str] {
     match mode {
         MemoryMode::Put => &["key", "value", "tags", "embed", "visibility"],
-        MemoryMode::Get => &["key", "visibility"],
+        MemoryMode::Get => &["key", "visibility", "include_archived"],
         MemoryMode::List => &["prefix", "tag", "limit", "cursor", "visibility"],
         MemoryMode::Search => &["query", "limit", "tag", "visibility"],
         MemoryMode::Delete => &["key", "visibility"],
@@ -165,6 +165,10 @@ async fn run_memory_ops(state: &ServerState, mut params: MemoryParams) -> Result
             let p = MemoryGetParams {
                 key: require(mode, "key", params.key.take())?,
                 visibility,
+                // On the mode-dispatched tool, `include_archived` is the way to ask for a
+                // contradicted record from the archive; the dedicated get params expose it as
+                // `include_invalidated`.
+                include_invalidated: params.include_archived.unwrap_or(false),
             };
             super::memory::run_memory_get(state, p).await
         }

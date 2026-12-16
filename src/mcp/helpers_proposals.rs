@@ -472,6 +472,8 @@ pub(super) async fn run_proposal_accept(
         verified: VerifyState::Unverified,
         last_verified: 0,
         importance: proposal.importance,
+        valid_at: 0,
+        invalid_at: 0,
     };
 
     {
