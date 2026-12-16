@@ -108,6 +108,8 @@ mod tools;
 mod tools_admin;
 #[cfg(all(feature = "comms", any(unix, windows)))]
 mod tools_comms;
+#[cfg(feature = "documents")]
+mod tools_documents;
 mod tools_git;
 mod tools_graph;
 mod tools_memory;
@@ -559,6 +561,7 @@ impl BasemindServer {
         }
         #[cfg(feature = "documents")]
         {
+            router += Self::tool_router_documents();
             router += Self::tool_router_vault();
             router += Self::tool_router_redact_text();
         }

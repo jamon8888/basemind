@@ -124,10 +124,15 @@ pub struct DocumentsConfig {
     pub embed_include: Vec<String>,
     /// Glob patterns (repo-relative, forward-slash) for documents that are still extracted +
     /// indexed but **never** embedded. Keeps ONNX vectors off selected large or low-value documents
-    /// while leaving their text searchable by keyword. Beats `embed_include`. Empty by default; only
-    /// consulted when `embed = true`. Changing it removes the vector rows of newly excluded
-    /// documents on the next scan.
-    #[serde(default)]
+    /// while leaving their text searchable by keyword. Beats `embed_include`. Only consulted when
+    /// `embed = true`. Changing it removes the vector rows of newly excluded documents on the next
+    /// scan (the embed-policy fingerprint tracks this field).
+    ///
+    /// Defaults to the structured data formats (`**/*.json`, `**/*.yaml`, `**/*.toml`, `**/*.csv`,
+    /// `**/*.xml`, ...): they are still extracted, chunked and keyword-ranked, but get no vectors,
+    /// so a default scan embeds prose documents only. Set `embed_exclude = []` to embed them as
+    /// before.
+    #[serde(default = "DocumentsConfig::default_embed_exclude")]
     #[schemars(inner(length(min = 1)))]
     pub embed_exclude: Vec<String>,
     /// Route archives (`.zip/.tar/.jar/...`) into xberg's recursive archive extractor. Default
@@ -210,6 +215,29 @@ impl DocumentsConfig {
     fn default_embed() -> bool {
         true
     }
+    /// Structured data formats are keyword-searchable but not embedded by default. Prose
+    /// documents (PDF, Office, HTML, email, markdown, text) carry the retrieval signal; JSON,
+    /// YAML, TOML, CSV and friends mostly hold fields that a dense vector dilutes. ~keep in sync
+    /// with the `embed_exclude` default in `schema/basemind-config-v1.schema.json`.
+    fn default_embed_exclude() -> Vec<String> {
+        [
+            "**/*.json",
+            "**/*.jsonc",
+            "**/*.json5",
+            "**/*.jsonl",
+            "**/*.ndjson",
+            "**/*.geojson",
+            "**/*.yaml",
+            "**/*.yml",
+            "**/*.toml",
+            "**/*.csv",
+            "**/*.tsv",
+            "**/*.xml",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect()
+    }
     fn default_extract_archives() -> bool {
         false
     }
@@ -266,7 +294,7 @@ impl Default for DocumentsConfig {
             embedding_preset: Self::default_embedding_preset(),
             embed: Self::default_embed(),
             embed_include: Vec::new(),
-            embed_exclude: Vec::new(),
+            embed_exclude: Self::default_embed_exclude(),
             extract_archives: Self::default_extract_archives(),
             max_archive_bytes: Self::default_max_archive_bytes(),
             max_archive_entries: Self::default_max_archive_entries(),
