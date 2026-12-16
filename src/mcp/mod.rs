@@ -106,12 +106,12 @@ mod term_index;
 pub(crate) mod tokens;
 mod tools;
 mod tools_admin;
-#[cfg(all(feature = "comms", any(unix, windows)))]
-mod tools_comms;
 #[cfg(feature = "documents")]
 mod tools_documents;
 #[cfg(feature = "memory")]
 pub(crate) mod tools_capture;
+#[cfg(all(feature = "comms", any(unix, windows)))]
+mod tools_comms;
 mod tools_git;
 mod tools_graph;
 mod tools_memory;
