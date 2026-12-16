@@ -252,7 +252,7 @@ impl MemorySource {
         Self {
             path: files.first().map(|p| p.to_string()),
             line: None,
-            confidence: (confidence.clamp(0.0, 1.0) * 1000.0) as u32,
+            confidence: (confidence.clamp(0.0, 1.0) * 1000.0).round() as u32,
             origin: origin.to_string(),
         }
     }
@@ -260,7 +260,7 @@ impl MemorySource {
     /// Search hits only carry tags (no Fjall provenance in the Lance row), so their source has
     /// an origin and a tag-derived confidence of zero.
     pub(super) fn from_tags(tags: &[String]) -> Self {
-        Self::from_record(tags, &[], 0.0)
+        Self::from_record(tags, &[], 1.0)
     }
 }
 
