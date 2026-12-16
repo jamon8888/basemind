@@ -209,8 +209,8 @@ pub(crate) fn put_core(
 ) -> Result<PutOutcome, MemoryOpError> {
     let hash = content_hash(value, tags);
     if let Some(existing_key) = find_duplicate(idx, scope, vis_byte, owner, key, &hash)? {
-        let record = read_record(idx, scope, vis_byte, owner, &existing_key)?
-            .expect("duplicate key was just read by the scan");
+        let record =
+            read_record(idx, scope, vis_byte, owner, &existing_key)?.expect("duplicate key was just read by the scan");
         return Ok(PutOutcome {
             created_at: record.created_at,
             updated_at: record.updated_at,
