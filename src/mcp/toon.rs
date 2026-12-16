@@ -350,7 +350,7 @@ mod tests {
         let out = lean_encode(&value, LeanRows::Grep);
         assert!(out.contains("total: 2"), "{out}");
         assert!(out.contains("# hits"), "{out}");
-        assert!(out.contains("src/main.rs 12 fn main"), "{out}");
+        assert!(out.contains("src/main.rs | 12 | fn main"), "{out}");
         assert!(!out.contains("column"), "{out}");
     }
 
