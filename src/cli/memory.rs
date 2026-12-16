@@ -8,9 +8,9 @@
 //! and dispatch identically — a mode whose feature is missing surfaces the tool's own
 //! "rebuild with --features …" error.
 
-use std::io::Write;
+use std::io::{Read, Write};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::Subcommand;
 
 use crate::mcp::BasemindServer;
@@ -18,6 +18,8 @@ use crate::mcp::cursor::Cursor;
 use crate::mcp::mode::MemoryMode;
 use crate::mcp::params::{Lenient, Parameters};
 use crate::mcp::types_memory::{MemoryParams, Visibility};
+#[cfg(feature = "memory")]
+use crate::mcp::tools_capture::CaptureParams;
 
 use super::choices::ProposalKind;
 use super::render::{Emit, WireFormat, emit, wire};
@@ -77,6 +79,12 @@ pub enum MemoryCmd {
         /// Search the per-agent (individual) tier instead of shared (group).
         #[arg(long)]
         individual: bool,
+    },
+    /// Distil durable decisions from session text on stdin into memory proposals (opt-in).
+    #[cfg(feature = "memory")]
+    Capture {
+        #[arg(long)]
+        dry_run: bool,
     },
     /// Delete a memory entry by exact key.
     Delete {
@@ -248,6 +256,20 @@ pub async fn run(server: &BasemindServer, cmd: MemoryCmd, opts: &Emit, out: &mut
             visibility: visibility(individual),
             ..params(MemoryMode::Search)
         },
+        #[cfg(feature = "memory")]
+        MemoryCmd::Capture { dry_run } => {
+            let mut raw = Vec::new();
+            std::io::stdin()
+                .read_to_end(&mut raw)
+                .context("read session text from stdin")?;
+            let text = String::from_utf8_lossy(&raw).into_owned();
+            let key = "memory_capture";
+            let r = run_tool(
+                key,
+                server.memory_capture(Parameters(Lenient(CaptureParams { text, dry_run }))).await,
+            )?;
+            return emit(key, &r, opts, out);
+        }
         MemoryCmd::Delete { key, individual } => MemoryParams {
             key: Some(key),
             visibility: visibility(individual),
