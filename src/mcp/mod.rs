@@ -106,6 +106,8 @@ mod term_index;
 pub(crate) mod tokens;
 mod tools;
 mod tools_admin;
+#[cfg(feature = "memory")]
+pub(crate) mod tools_capture;
 #[cfg(all(feature = "comms", any(unix, windows)))]
 mod tools_comms;
 mod tools_git;
@@ -538,6 +540,10 @@ impl BasemindServer {
             + Self::tool_router_git()
             + Self::tool_router_memory()
             + Self::tool_router_admin();
+        #[cfg(feature = "memory")]
+        {
+            router += Self::tool_router_capture();
+        }
         // `hacienda-legal` is the confidential client-folder profile: the code-map tool is not
         // registered at all, so neither tools/list nor a direct call can reach source navigation.
         #[cfg(not(feature = "hacienda-legal"))]
