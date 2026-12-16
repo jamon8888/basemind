@@ -88,7 +88,20 @@
         "embedding_preset": "multilingual",
         "embed": true,
         "embed_include": [],
-        "embed_exclude": [],
+        "embed_exclude": [
+          "**/*.json",
+          "**/*.jsonc",
+          "**/*.json5",
+          "**/*.jsonl",
+          "**/*.ndjson",
+          "**/*.geojson",
+          "**/*.yaml",
+          "**/*.yml",
+          "**/*.toml",
+          "**/*.csv",
+          "**/*.tsv",
+          "**/*.xml"
+        ],
         "extract_archives": false,
         "max_archive_bytes": 67108864,
         "max_archive_entries": 1000,
@@ -603,13 +616,26 @@
           "default": []
         },
         "embed_exclude": {
-          "description": "Glob patterns (repo-relative, forward-slash) for documents that are still extracted +\nindexed but **never** embedded. Keeps ONNX vectors off selected large or low-value documents\nwhile leaving their text searchable by keyword. Beats `embed_include`. Empty by default; only\nconsulted when `embed = true`. Changing it removes the vector rows of newly excluded\ndocuments on the next scan.",
+          "description": "Glob patterns (repo-relative, forward-slash) for documents that are still extracted +\nindexed but **never** embedded. Keeps ONNX vectors off selected large or low-value documents\nwhile leaving their text searchable by keyword. Beats `embed_include`. Only consulted when\n`embed = true`. Changing it removes the vector rows of newly excluded documents on the next\nscan (the embed-policy fingerprint tracks this field).\n\nDefaults to the structured data formats (`**/*.json`, `**/*.yaml`, `**/*.toml`, `**/*.csv`,\n`**/*.xml`, ...): they are still extracted, chunked and keyword-ranked, but get no vectors,\nso a default scan embeds prose documents only. Set `embed_exclude = []` to embed them as\nbefore.",
           "type": "array",
           "items": {
             "type": "string",
             "minLength": 1
           },
-          "default": []
+          "default": [
+            "**/*.json",
+            "**/*.jsonc",
+            "**/*.json5",
+            "**/*.jsonl",
+            "**/*.ndjson",
+            "**/*.geojson",
+            "**/*.yaml",
+            "**/*.yml",
+            "**/*.toml",
+            "**/*.csv",
+            "**/*.tsv",
+            "**/*.xml"
+          ]
         },
         "extract_archives": {
           "description": "Route archives (`.zip/.tar/.jar/...`) into xberg's recursive archive extractor. Default\n`false`: archives and compressed containers are rejected by the built-in floor before any\nextraction, so a single archive can't explode into thousands of embeds. Flip to `true` to opt\ninto extracting the files *inside* archives — at the cost of the extra recursion + embedding\nwork. True binaries (`.so/.wasm/.exe/...`) are always rejected regardless of this flag.",
