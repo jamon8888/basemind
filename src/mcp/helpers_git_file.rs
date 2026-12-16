@@ -11,11 +11,11 @@ use rmcp::model::CallToolResult;
 use super::ServerState;
 use super::helpers::{
     HashMode, LOG_WALK_MAX, blame_symbol_too_large_response, blame_too_large_response, elapsed_us,
-    git_history_if_fresh, head_sha, head_snapshot_id, kind_to_str, outline_entry_for_blob,
-    paginate_blame_hunks, parse_hash_mode, parse_kind, require_git_repo, symbol_fingerprint, symbol_line_range,
+    git_history_if_fresh, head_sha, head_snapshot_id, kind_to_str, outline_entry_for_blob, paginate_blame_hunks,
+    parse_hash_mode, parse_kind, require_git_repo, symbol_fingerprint, symbol_line_range,
 };
-use super::helpers_git::reject_external_path;
 use super::helpers_git::git_result;
+use super::helpers_git::reject_external_path;
 
 /// Blame answers use one `<start_line>-<len> <sha12>` row per hunk (ADR-0052).
 fn blame_result<T: serde::Serialize>(value: &T) -> Result<CallToolResult, McpError> {
