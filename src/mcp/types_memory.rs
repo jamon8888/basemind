@@ -200,6 +200,10 @@ pub(super) struct MemoryPutResponse {
     pub key: String,
     pub created_at: i64,
     pub updated_at: i64,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub deduplicated: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub existing_key: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize, schemars::JsonSchema)]
