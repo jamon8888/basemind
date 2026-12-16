@@ -156,7 +156,13 @@ fn read_record(
         .memory_by_key
         .get(raw_key)
         .map_err(|source| MemoryOpError::Fjall { op: "get", source })?;
-    Ok(bytes.and_then(|b| rmp_serde::from_slice(&b).ok()))
+    let Some(bytes) = bytes else {
+        return Ok(None);
+    };
+    match rmp_serde::from_slice(&bytes) {
+        Ok(record) => Ok(Some(record)),
+        Err(e) => Err(MemoryOpError::Serialize(e)),
+    }
 }
 
 /// Serialize + insert `record` at `(scope, vis_byte, owner, key)`.
@@ -239,7 +245,11 @@ pub(crate) fn put_core(
 
     let record = MemoryRecord {
         value: value.to_string(),
-        tags: tags.to_vec(),
+        tags: if old.is_some_and(old.value == value) {
+            old.tags.clone()
+        } else {
+            tags.to_vec()
+        },
         created_at,
         updated_at: now,
         provenance: Provenance::default(),
@@ -276,7 +286,10 @@ pub(crate) fn get_core(
                 .memory_archive
                 .get(raw_key.as_slice())
                 .map_err(|source| MemoryOpError::Fjall { op: "get", source })?;
-            bytes.and_then(|b| rmp_serde::from_slice(&b).ok())
+            match rmp_serde::from_slice(&bytes) {
+                Ok(record) => Some(record),
+                Err(_) => None,
+            }
         }
         None => None,
     };
