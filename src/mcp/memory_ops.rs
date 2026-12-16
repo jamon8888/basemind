@@ -320,6 +320,8 @@ pub(crate) fn list_core(idx: &IndexDb, scope: &str, query: &ListQuery<'_>) -> Re
                 tags: record.tags,
                 created_at: record.created_at,
                 updated_at: record.updated_at,
+                valid_at: record.valid_at,
+                invalid_at: record.invalid_at,
             });
             last_emitted_key = Some(raw_key.to_vec());
         } else {
