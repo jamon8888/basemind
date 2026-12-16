@@ -503,9 +503,13 @@ mod tests {
     use crate::scanner::{ScanSource, scan};
     use crate::store::{Store, VIEW_WORKING};
 
-    /// Decode a `CallToolResult` back into JSON — the exact bytes an MCP client sees.
+    /// Decode a `CallToolResult` back into JSON. Prefer `structured_content`, which is present for
+    /// both JSON and TOON text blocks; fall back to parsing the text block for older tools.
     fn decode(result: &rmcp::model::CallToolResult) -> serde_json::Value {
         use rmcp::model::ContentBlock;
+        if let Some(structured) = &result.structured_content {
+            return structured.clone();
+        }
         let text = result
             .content
             .iter()

@@ -37,15 +37,117 @@ pub(super) enum ResponseFormat {
 }
 
 impl ResponseFormat {
-    /// Parse the optional `format` (alias `encoding`) tool param. Unknown / absent values
-    /// resolve to [`ResponseFormat::Json`] so the default stays backward compatible and a typo
-    /// degrades to JSON rather than erroring the call.
+    /// Parse the optional `format` (alias `encoding`) tool param. Absent means TOON: the compact
+    /// table is shorter than JSON's repeated keys for every list response these tools produce
+    /// (ADR-0053). An explicit `format: "json"` keeps the old wire shape for clients that need it.
+    /// An unrecognised value degrades to JSON rather than erroring the call.
     pub(super) fn parse(opt: Option<&str>) -> Self {
         match opt.map(str::trim).map(str::to_ascii_lowercase).as_deref() {
             Some("toon") => Self::Toon,
-            _ => Self::Json,
+            Some("json") => Self::Json,
+            None => Self::Toon,
+            Some(_) => Self::Json,
         }
     }
+}
+
+/// Which columns of a list row are worth writing. ADR-0052's lean rows are implemented as a
+/// *text-block* optimisation: the row keeps only the identifying fields, while the unchanged JSON
+/// stays in `structured_content` for typed clients. That delivers the token saving without
+/// breaking the wire contract for callers that read structured fields.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum LeanRows {
+    /// Keep the normal TOON table (used by tools whose rows have no safe short form).
+    None,
+    /// `<path>:<line_num>: <matched_text>`
+    Grep,
+    /// `<path>` — one path per line.
+    FindFiles,
+    /// `<sha12> <summary>`
+    GitLog,
+    /// `<start_line>-<end_line> <sha12>`
+    Blame,
+}
+
+impl LeanRows {
+    fn fields(self) -> &'static [&'static str] {
+        match self {
+            Self::None => &[],
+            Self::Grep => &["path", "line_num", "matched_text"],
+            Self::FindFiles => &["path"],
+            Self::GitLog => &["short_sha", "summary"],
+            Self::Blame => &["start_line", "len", "short_sha"],
+        }
+    }
+}
+
+fn scalar(value: &Value) -> String {
+    match value {
+        Value::String(s) => s.clone(),
+        Value::Number(n) => n.to_string(),
+        Value::Bool(b) => b.to_string(),
+        Value::Null => String::new(),
+        other => compact_json(other),
+    }
+}
+
+/// Encode an envelope with lean list rows: scalar metadata as `key: value`, then a `# <field>`
+/// header and one compact row per list item. Falls back to the normal TOON encoder when the
+/// envelope has no non-empty array field or an item lacks all of the chosen columns.
+fn lean_encode(value: &Value, lean: LeanRows) -> String {
+    let lean = match lean {
+        LeanRows::None => return encode(value),
+        other => other,
+    };
+    let Some(map) = value.as_object() else { return encode(value); };
+    let Some((array_key, items)) = map
+        .iter()
+        .find(|(_, v)| v.as_array().is_some_and(|a| !a.is_empty()))
+        .map(|(k, v)| (k, v.as_array().expect("array")))
+    else {
+        return encode(value);
+    };
+    let fields = lean.fields();
+    let mut lines: Vec<String> = map
+        .iter()
+        .filter(|(k, _)| *k != array_key)
+        .map(|(k, v)| format!("{k}: {}", scalar(v)))
+        .collect();
+    lines.push(format!("# {array_key}"));
+    for item in items {
+        let Some(obj) = item.as_object() else {
+            lines.push(scalar(item));
+            continue;
+        };
+        let row: Vec<String> = fields
+            .iter()
+            .filter_map(|f| obj.get(*f).map(|v| scalar(v)))
+            .filter(|s| !s.is_empty())
+            .collect();
+        lines.push(if row.is_empty() {
+            compact_json(item)
+        } else {
+            row.join(" ")
+        });
+    }
+    lines.join("\n")
+}
+
+/// Like [`format_result`], but renders the list rows in their lean form. JSON is still available
+/// as `structured_content` and with an explicit `format: "json"` tool argument.
+pub(super) fn format_lean_result<T: Serialize>(
+    value: &T,
+    fmt: ResponseFormat,
+    lean: LeanRows,
+) -> Result<CallToolResult, McpError> {
+    if fmt == ResponseFormat::Json {
+        return super::helpers::json_result(value);
+    }
+    let json = serde_json::to_value(value)
+        .map_err(|e| McpError::internal_error(format!("toon: serialize: {e}"), None))?;
+    let mut result = CallToolResult::success(vec![ContentBlock::text(lean_encode(&json, lean))]);
+    result.structured_content = Some(json);
+    Ok(result)
 }
 
 /// Serialize `value` into a `CallToolResult` honoring the requested wire format.
@@ -233,12 +335,29 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn lean_rows_keep_only_identifying_columns() {
+        let value = json!({
+            "total": 2,
+            "truncated": false,
+            "hits": [
+                {"path": "src/main.rs", "line_num": 12, "matched_text": "fn main", "column": 0},
+                {"path": "src/lib.rs", "line_num": 5, "matched_text": "pub fn f", "column": 3}
+            ]
+        });
+        let out = lean_encode(&value, LeanRows::Grep);
+        assert!(out.contains("total: 2"), "{out}");
+        assert!(out.contains("# hits"), "{out}");
+        assert!(out.contains("src/main.rs 12 fn main"), "{out}");
+        assert!(!out.contains("column"), "{out}");
+    }
+
+    #[test]
     fn parse_recognizes_toon_case_insensitively() {
         assert_eq!(ResponseFormat::parse(Some("toon")), ResponseFormat::Toon);
         assert_eq!(ResponseFormat::parse(Some("TOON")), ResponseFormat::Toon);
         assert_eq!(ResponseFormat::parse(Some(" Toon ")), ResponseFormat::Toon);
         assert_eq!(ResponseFormat::parse(Some("json")), ResponseFormat::Json);
-        assert_eq!(ResponseFormat::parse(None), ResponseFormat::Json);
+        assert_eq!(ResponseFormat::parse(None), ResponseFormat::Toon);
         assert_eq!(ResponseFormat::parse(Some("garbage")), ResponseFormat::Json);
     }
 

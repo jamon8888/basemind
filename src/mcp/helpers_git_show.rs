@@ -11,7 +11,8 @@ use serde::Serialize;
 
 use super::ServerState;
 use super::budget::apply_budget;
-use super::helpers::{elapsed_us, json_result, require_git_repo};
+use super::helpers::{elapsed_us, require_git_repo};
+use super::helpers_git::git_result;
 use super::types::{CommitFileView, GitCommitHit, GitShowResponse};
 use crate::git::CommitInfo;
 
@@ -92,7 +93,7 @@ pub(super) fn run_show(state: &ServerState, sha: &str) -> Result<CallToolResult,
             change: kind.as_str(),
         })
         .collect();
-    json_result(&GitShowResponse {
+    git_result(&GitShowResponse {
         commit: commit_to_hit(info, usize::MAX),
         files,
         elapsed_us: elapsed_us(started),
