@@ -238,7 +238,7 @@ enabled = false
 | `max_chunks_per_file` | integer | `2000` | Cap on chunks indexed per source file, so a generated table or bundle cannot fan out into an unbounded chunk count. |
 | `embed` | bool | `false` | Emit vector rows for the semantic lane. Off by default: the BM25 keyword lane covers most code queries and no ONNX model is downloaded. With `false` the vector lane returns nothing. |
 | `embed_include` | array of globs | `[]` | When non-empty only matching files are embedded; the rest stay chunked and keyword-searchable. Only used with `embed = true`. |
-| `embed_exclude` | array of globs | `[]` | Files that are chunked and indexed but never embedded. Beats `embed_include`. |
+| `embed_exclude` | array of globs | `**/*.json`, `**/*.jsonc`, `**/*.json5`, `**/*.jsonl`, `**/*.ndjson`, `**/*.geojson`, `**/*.yaml`, `**/*.yml`, `**/*.toml`, `**/*.csv`, `**/*.tsv`, `**/*.xml` | Files that are chunked and indexed but never embedded. Beats `embed_include`. Structured data is still keyword-searchable; set `[]` to embed it as before. |
 | `[code_search.reranker] enabled` | bool | `false` | Optional cross-encoder rerank of fused hits (downloads an ONNX model on first use). |
 
 ### `[memory]` Section

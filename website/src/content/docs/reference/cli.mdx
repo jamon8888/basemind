@@ -23,8 +23,8 @@ Commands that return lists share a set of paging and budget flags where their MC
 | Flag | Commands | Effect |
 |---|---|---|
 | `--cursor <TOKEN>` | `code symbols/grep/files/find/references/callers/implementations`, `git recent/search/touching/by-path/blame/blame-symbol/symbol-history`, `memory list/proposals`, `agents history/inbox/wait` | Resume from the previous page's `next_cursor`. |
-| `--max-tokens <N>` | `code outline/symbols/grep/files/find/references/callers/implementations/semantic`, `graph map`, `memory documents` | Token budget for the returned list; the overflow is dropped and the response is flagged `budgeted`. |
-| `--format json\|toon` | `code outline/symbols/grep/files/find/references/semantic`, `memory documents` | Response encoding. `toon` is a compact tabular form, printed as-is in human mode; `--json` always prints JSON. |
+| `--max-tokens <N>` | `code outline/symbols/grep/files/find/references/callers/implementations/semantic`, `graph map`, `docs search`, `memory documents` | Token budget for the returned list; the overflow is dropped and the response is flagged `budgeted`. |
+| `--format json\|toon` | `code outline/symbols/grep/files/find/references/semantic`, `docs search`, `memory documents` | Response encoding. TOON is now the default text block for code and git list answers; `json` is still available on MCP calls that take a `format` field. `--json` always prints the JSON envelope. `BASEMIND_WIRE_JSON=1` restores JSON text for the git family. |
 | `--rerank-top-k <N>` | `code semantic` | How many fused hits the cross-encoder reranks (default from config). |
 
 | Domain | Gate |
@@ -58,7 +58,7 @@ basemind code chunk <path> [--chunk-id --byte-start]
 
 | Command | Purpose |
 |---|---|
-| `outline <path> [--l2]` | A file's structure: symbols, lines, signatures. `--l2` adds calls + docs. Read this instead of the file. Code files only; documents are searched with `memory documents`. |
+| `outline <path> [--l2]` | A file's structure: symbols, lines, signatures. `--l2` adds calls + docs. Read this instead of the file. Code files only; documents are searched with `basemind docs search` (`memory documents` is an alias). |
 | `symbols <name> [--kind --limit]` | Find a definition by name (case-sensitive substring) across every indexed file. |
 | `grep <pattern> [--language --path-contains --limit --no-context]` | Regex content search, filtered by language/path. `--no-context` suppresses the 1-line before/after context. |
 | `files [--path-contains --language --limit]` | Enumerate indexed files, code and documents alike. |
@@ -139,6 +139,9 @@ basemind memory list [--prefix --tag --limit --individual --cursor]
 basemind memory search <query> [--limit --tag --individual]
 basemind memory delete <key> [--individual]
 basemind memory audit [--key --individual --dry-run --limit --include-archived]
+
+# Document search — first-class surface (memory documents is an alias)
+basemind docs search <query> [--limit --mime-type --doc-type --section --jurisdiction --doc-date --entity-category --keywords-contains --scope --cursor --max-tokens --format toon]
 basemind memory documents <query> [--limit --mime-type --scope --max-tokens --format]
 basemind memory mine [--window --min-support --min-confidence --max-files-per-commit]
 basemind memory proposals [--kind --limit --cursor]

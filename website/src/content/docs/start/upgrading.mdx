@@ -45,7 +45,9 @@ Also check scripts for these behaviour changes:
   interrupted. `scan` and `rescan` exit `3` (not `0`) when another process holds the lock.
 - The timing footer is on stderr; stdout carries only the answer. Human output no longer truncates
   values to 200 characters.
-- `--format` on `code semantic` and `memory documents` takes only `json` or `toon`.
+- `--format` on `code semantic`, `docs search` and `memory documents` takes only `json` or `toon`.
+- `basemind docs search` is the first-class document-search command and `docs_search` its MCP tool;
+  `memory documents` stays as an alias.
 - `agents` and `workspace` `--json` now use the MCP response shapes.
 - MCP logging is gone, and the `memory` tool no longer accepts the `documents.*` / `llm.*` override fields.
 
