@@ -1,6 +1,6 @@
 # AI-RULEZ :: GENERATED FILE — DO NOT EDIT
 # Content-Hash: blake3:6d87964c5d11e6c94d524882f3c1de25617f6b4af9d2affda4a454192057ab81
-# Source-Hash: blake3:68df2cb4f3ebd16709bc7a48d2bb175272defba63947e130e2b8707b82bbe386
+# Source-Hash: blake3:eed537d474220e1c40274f69cc4caca3f53a91b39f1b2d040860c8104099b74c
 # Schema-Version: v1
 
 """Hermes Agent plugin registration for basemind.
@@ -53,7 +53,7 @@ _DISCIPLINE = (
     'code {"mode":"grep","pattern":"cache_root("} instead of shelling out to ripgrep; '
     'code {"mode":"find","query":"readme"} to locate a file; git {"mode":"recent"}, git {"mode":"blame","path":"src/store.rs"} '
     "and git {\"mode\":\"status\"} instead of git log, blame, status and diff; "
-    'memory {"mode":"documents","query":"how releases are versioned"} for markdown, config, data and PDF files '
+    'docs_search {"query":"how releases are versioned"} for markdown, config, data and PDF files '
     "(the code tools cover code only); admin {\"mode\":\"rescan\"} after edits instead of reconnecting. "
     "Do not re-read a file basemind already mapped."
 )
@@ -307,6 +307,7 @@ TOOL_NAMES = [
     "memory",
     "admin",
     "agents",
+    "docs_search",
 ]
 DISCOVERY_TOOL = "list_tools"
 REQUEST_TIMEOUT_SECONDS = 300

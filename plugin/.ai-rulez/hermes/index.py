@@ -48,7 +48,7 @@ _DISCIPLINE = (
     'code {"mode":"grep","pattern":"cache_root("} instead of shelling out to ripgrep; '
     'code {"mode":"find","query":"readme"} to locate a file; git {"mode":"recent"}, git {"mode":"blame","path":"src/store.rs"} '
     "and git {\"mode\":\"status\"} instead of git log, blame, status and diff; "
-    'memory {"mode":"documents","query":"how releases are versioned"} for markdown, config, data and PDF files '
+    'docs_search {"query":"how releases are versioned"} for markdown, config, data and PDF files '
     "(the code tools cover code only); admin {\"mode\":\"rescan\"} after edits instead of reconnecting. "
     "Do not re-read a file basemind already mapped."
 )

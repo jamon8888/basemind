@@ -108,7 +108,7 @@ Drop to raw shell, grep, or git only when no basemind tool covers the question.
 | "What's dirty in the working tree?" | `git {"mode":"diff"}` |
 | "What did I change in file F?" | `git {"mode":"diff","path":"src/store.rs"}` |
 | "Diff file F between revisions" | `git {"mode":"diff","path":"src/store.rs","rev_old":"HEAD~1","rev_new":"HEAD"}` |
-| "Search PDFs / markdown / config / data files" | `memory {"mode":"documents","query":"how releases are versioned"}` |
+| "Search PDFs / markdown / config / data files" | `docs_search {"query":"how releases are versioned"}` |
 | "Remember this for future sessions" | `memory {"mode":"put","key":"decision/auth-tokens","value":"Tokens rotate every 24h.","tags":["auth"]}` |
 | "Recall something stored earlier" | `memory {"mode":"search","query":"token rotation"}` |
 | "What's indexed? What's HEAD / branch?" | `admin {"mode":"status"}` |

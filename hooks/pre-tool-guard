@@ -45,7 +45,7 @@ classify_bash() {
   local cmd="$1" lead='(^|;|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?'
   if printf '%s' "${cmd}" | grep -Eq "${lead}(rg|grep|egrep|fgrep|ag|ack)([[:space:]]|\$)"; then
     bash_kind="search"
-    bash_alt='basemind code {"mode":"grep","pattern":"…"} (literal text in indexed code; add "regex":true for a regex and "path_contains":"src/" to scope it), code {"mode":"symbols","name":"…"} for a definition or code {"mode":"references","name":"…"} for usages; markdown, config and data files: memory {"mode":"documents","query":"…"}'
+    bash_alt='basemind code {"mode":"grep","pattern":"…"} (literal text in indexed code; add "regex":true for a regex and "path_contains":"src/" to scope it), code {"mode":"symbols","name":"…"} for a definition or code {"mode":"references","name":"…"} for usages; markdown, config and data files: docs_search {"query":"…"}'
   elif printf '%s' "${cmd}" | grep -Eq "${lead}git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+blame([[:space:]]|\$)"; then
     bash_kind="blame"
     bash_alt='basemind git {"mode":"blame","path":"…"} (add "line" and "end_line" for a span)'
