@@ -123,19 +123,32 @@ pub(super) fn outline_uri(path: &str) -> String {
     uri
 }
 
-/// First text block of a tool result, or an error when the tool reported one.
-fn tool_text(result: CallToolResult, uri: &str) -> Result<String, McpError> {
-    let text = result.content.iter().find_map(|block| match block {
-        ContentBlock::Text(text) => Some(text.text.clone()),
-        _ => None,
-    });
+/// Extract the JSON payload from a tool result, preferring SEP-2106 `structured_content`.
+/// Falls back to parsing the text mirror (which may be TOON-encoded).
+fn tool_json(result: CallToolResult, uri: &str) -> Result<Value, McpError> {
     if result.is_error == Some(true) {
+        let text = result.content.iter().find_map(|block| match block {
+            ContentBlock::Text(text) => Some(text.text.clone()),
+            _ => None,
+        });
         return Err(McpError::invalid_params(
             text.unwrap_or_else(|| format!("reading {uri} failed")),
             None,
         ));
     }
-    text.ok_or_else(|| McpError::internal_error(format!("{uri}: tool returned no text content"), None))
+    if let Some(structured) = result.structured_content {
+        return Ok(structured);
+    }
+    let text = result
+        .content
+        .iter()
+        .find_map(|block| match block {
+            ContentBlock::Text(text) => Some(text.text.clone()),
+            _ => None,
+        })
+        .ok_or_else(|| McpError::internal_error(format!("{uri}: tool returned no text content"), None))?;
+    serde_json::from_str(&text)
+        .map_err(|e| McpError::internal_error(format!("{uri}: non-JSON payload ({e}): {text}"), None))
 }
 
 pub(super) fn static_resources() -> Vec<Resource> {
@@ -205,17 +218,17 @@ impl BasemindServer {
             ResourceUri::Memory(key) => {
                 let result =
                     super::helpers_memory::run_memory(state, from_args(json!({ "mode": "get", "key": key }))?).await?;
-                let text = tool_text(result, uri)?;
-                if text.trim() == "null" {
+                let json = tool_json(result, uri)?;
+                if json == Value::Null {
                     return Err(McpError::resource_not_found(
                         format!("no memory entry {key:?}"),
                         Some(json!({ "uri": uri })),
                     ));
                 }
-                return Ok(contents(uri, text));
+                return Ok(contents(uri, json.to_string()));
             }
         };
-        Ok(contents(uri, tool_text(result, uri)?))
+        Ok(contents(uri, tool_json(result, uri)?.to_string()))
     }
 
     /// Completion for resource-template arguments: `outline`'s `path` completes against indexed paths.

@@ -113,6 +113,9 @@ fn run_scan(root: &Path) {
 }
 
 fn decode_text(result: &CallToolResult) -> Value {
+    if let Some(structured) = &result.structured_content {
+        return structured.clone();
+    }
     use rmcp::model::ContentBlock;
     let raw = result
         .content
@@ -140,18 +143,33 @@ fn raw_text(result: &CallToolResult) -> String {
         .unwrap_or_default()
 }
 
-/// SEP-2106 contract: every tool result carries `structured_content` equal to the parsed JSON
-/// text mirror, so typed clients get the same payload without re-parsing the text block.
+/// SEP-2106 contract: every tool result carries `structured_content`; when the text mirror is
+/// JSON it must equal that text, and when the text mirror is the default TOON encoding the
+/// structured payload must still be the parsed object.
 fn assert_structured_matches_text(result: &CallToolResult) {
+    use rmcp::model::ContentBlock;
     let structured = result
         .structured_content
         .as_ref()
         .expect("tool result must carry SEP-2106 structured_content");
-    assert_eq!(
-        structured,
-        &decode_text(result),
-        "structured_content must match the JSON text mirror"
-    );
+    let raw = result
+        .content
+        .iter()
+        .find_map(|c| match c {
+            ContentBlock::Text(t) => Some(t.text.clone()),
+            _ => None,
+        })
+        .unwrap_or_default();
+    match serde_json::from_str::<Value>(&raw) {
+        Ok(text_value) => assert_eq!(
+            structured, &text_value,
+            "structured_content must match the JSON text mirror"
+        ),
+        Err(_) => assert!(
+            structured.is_object(),
+            "structured_content must carry the parsed object payload alongside TOON text: {structured}"
+        ),
+    }
 }
 
 fn call_params(name: &'static str, args: Value) -> CallToolRequestParams {
@@ -250,7 +268,7 @@ async fn mcp_server_exercises_representative_tools() {
     let json_result = service
         .call_tool(call_params(
             "code",
-            json!({ "mode": "symbols", "needle": "draw", "limit": 50 }),
+            json!({ "mode": "symbols", "needle": "draw", "limit": 50, "format": "json" }),
         ))
         .await
         .expect("search_symbols json");

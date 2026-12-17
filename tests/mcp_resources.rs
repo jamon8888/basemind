@@ -70,7 +70,7 @@ async fn resources_list_read_and_complete() {
     let tool = service
         .call_tool(
             CallToolRequestParams::new("code").with_arguments(
-                serde_json::json!({"mode": "outline", "path": "lib.rs"})
+                serde_json::json!({"mode": "outline", "path": "lib.rs", "format": "json"})
                     .as_object()
                     .unwrap()
                     .clone(),

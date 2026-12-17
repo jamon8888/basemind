@@ -74,6 +74,9 @@ fn build_repo() -> TempDir {
 }
 
 fn decode_text(result: &CallToolResult) -> Value {
+    if let Some(structured) = &result.structured_content {
+        return structured.clone();
+    }
     use rmcp::model::ContentBlock;
     let raw = result
         .content

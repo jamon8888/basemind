@@ -28,8 +28,10 @@ fn wire_args(mode: &str, args: &Value) -> Map<String, Value> {
     m
 }
 
-/// Call the tool behind `mode`. Returns the raw response text, or a tool/argument error message.
-async fn call(server: &BasemindServer, task: &Task) -> Result<String> {
+/// Call the tool behind `mode`. Returns the raw response text and the parsed JSON payload
+/// (`structured_content` when present, so the default TOON text encoding does not hide the data),
+/// or a tool/argument error message.
+async fn call(server: &BasemindServer, task: &Task) -> Result<(String, Value)> {
     let bad_args = |e: serde_json::Error| anyhow!("invalid args for mode `{}`: {e}", task.mode.as_str());
     let result: CallToolResult = match task.mode {
         EvalMode::GitSearch => {
@@ -72,7 +74,10 @@ async fn call(server: &BasemindServer, task: &Task) -> Result<String> {
     if result.is_error == Some(true) {
         return Err(anyhow!("{}: {}", task.mode.tool_key(), text));
     }
-    Ok(text)
+    let body = result
+        .structured_content
+        .unwrap_or_else(|| serde_json::from_str(&text).unwrap_or(Value::Null));
+    Ok((text, body))
 }
 
 /// Run `task`, scoring the answer and (when the task has a baseline) measuring token savings.
@@ -81,11 +86,10 @@ pub async fn run_task(server: &BasemindServer, root: &Path, task: &Task, min_rec
     let outcome = call(server, task).await;
     let elapsed_us = u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX);
 
-    let (text, error) = match outcome {
-        Ok(t) => (t, None),
-        Err(e) => (String::new(), Some(format!("{e:#}"))),
+    let (text, body, error) = match outcome {
+        Ok((text, body)) => (text, body, None),
+        Err(e) => (String::new(), Value::Null, Some(format!("{e:#}"))),
     };
-    let body: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
     let returned: Vec<Item> = extract_items(task.mode, &task.args, &body);
     let gold: Vec<Item> = task.gold.iter().map(|g| Item::parse(g)).collect();
     let ranked = task.scoring == Scoring::Ranked;
