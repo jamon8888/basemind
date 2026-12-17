@@ -35,8 +35,12 @@ fn oneshot_server(root: &std::path::Path) -> BasemindServer {
     BasemindServer::new_oneshot(store, root.to_path_buf(), Arc::new(config), None, git_cache)
 }
 
-/// The JSON payload a tool returns (the first text content block).
+/// The JSON payload a tool returns. Prefer `structured_content` (format-independent); fall back
+/// to the text block for tools that do not set it.
 fn json_of(result: &CallToolResult) -> Value {
+    if let Some(structured) = &result.structured_content {
+        return structured.clone();
+    }
     for content in &result.content {
         if let ContentBlock::Text(text) = content {
             return serde_json::from_str(&text.text).expect("tool payload is JSON");

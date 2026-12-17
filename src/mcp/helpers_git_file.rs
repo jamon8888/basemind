@@ -11,10 +11,19 @@ use rmcp::model::CallToolResult;
 use super::ServerState;
 use super::helpers::{
     HashMode, LOG_WALK_MAX, blame_symbol_too_large_response, blame_too_large_response, elapsed_us,
-    git_history_if_fresh, head_sha, head_snapshot_id, json_result, kind_to_str, outline_entry_for_blob,
-    paginate_blame_hunks, parse_hash_mode, parse_kind, require_git_repo, symbol_fingerprint, symbol_line_range,
+    git_history_if_fresh, head_sha, head_snapshot_id, kind_to_str, outline_entry_for_blob, paginate_blame_hunks,
+    parse_hash_mode, parse_kind, require_git_repo, symbol_fingerprint, symbol_line_range,
 };
+use super::helpers_git::git_result;
 use super::helpers_git::reject_external_path;
+
+/// Blame answers use one `<start_line>-<len> <sha12>` row per hunk (ADR-0052).
+fn blame_result<T: serde::Serialize>(value: &T) -> Result<CallToolResult, McpError> {
+    if std::env::var_os("BASEMIND_WIRE_JSON").is_some() {
+        return super::helpers::json_result(value);
+    }
+    super::toon::format_lean_result(value, super::toon::ResponseFormat::Toon, super::toon::LeanRows::Blame)
+}
 use super::types::{
     BlameFileParams, BlameResponse, BlameSymbolParams, BlameSymbolResponse, DiffFileParams, DiffFileResponse,
     DiffOutlineParams, DiffOutlineResponse, DiffSymbolView, HunkView, SymbolHistoryEntry, SymbolHistoryParams,
@@ -47,7 +56,7 @@ pub(super) fn run_diff(state: &ServerState, params: DiffFileParams) -> Result<Ca
             text: h.text,
         })
         .collect();
-    json_result(&DiffFileResponse {
+    git_result(&DiffFileResponse {
         path: params.path,
         rev_old: old_sha,
         rev_new: new_sha,
@@ -167,7 +176,7 @@ pub(super) async fn run_diff_outline(
         }
     };
 
-    json_result(&DiffOutlineResponse {
+    git_result(&DiffOutlineResponse {
         path: params.path,
         rev: rev_sha,
         added,
@@ -208,7 +217,7 @@ pub(super) fn run_blame(state: &ServerState, params: BlameFileParams) -> Result<
         Ok(r) => r,
         Err(e) => {
             if let Some(too_large) = blame_too_large_response(&params.path, &suspect_sha, &e, started) {
-                return json_result(&too_large);
+                return git_result(&too_large);
             }
             return Err(McpError::internal_error(format!("blame: {e}"), None));
         }
@@ -220,7 +229,7 @@ pub(super) fn run_blame(state: &ServerState, params: BlameFileParams) -> Result<
         None if repo.is_shallow() => Some("shallow_clone"),
         None => None,
     };
-    json_result(&BlameResponse {
+    blame_result(&BlameResponse {
         path: result.path.clone(),
         suspect_sha: result.suspect_sha.clone(),
         hunks,
@@ -282,7 +291,7 @@ pub(super) async fn run_blame_symbol(
             if let Some(too_large) =
                 blame_symbol_too_large_response(&params.path, &suspect_sha, sym, line_start, line_end, &e, started)
             {
-                return json_result(&too_large);
+                return git_result(&too_large);
             }
             return Err(McpError::internal_error(format!("blame: {e}"), None));
         }
@@ -294,7 +303,7 @@ pub(super) async fn run_blame_symbol(
         None if repo.is_shallow() => Some("shallow_clone"),
         None => None,
     };
-    json_result(&BlameSymbolResponse {
+    blame_result(&BlameSymbolResponse {
         path: result.path.clone(),
         suspect_sha: result.suspect_sha.clone(),
         name: sym.name.clone(),
@@ -330,7 +339,7 @@ pub(super) fn run_symbol_history(state: &ServerState, params: SymbolHistoryParam
         Some(c) => {
             let (offset, snapshot_id) = c.decode_in_memory()?;
             if snapshot_id != snapshot {
-                return json_result(&SymbolHistoryResponse {
+                return git_result(&SymbolHistoryResponse {
                     path: params.path,
                     name: params.name,
                     kind: kind.map(|k| kind_to_str(k).to_string()),
@@ -410,7 +419,7 @@ pub(super) fn run_symbol_history(state: &ServerState, params: SymbolHistoryParam
     let next_cursor = has_more.then(|| super::cursor::Cursor::encode_in_memory((skip + page.len()) as u64, snapshot));
 
     let truncated = repo.is_shallow();
-    json_result(&SymbolHistoryResponse {
+    git_result(&SymbolHistoryResponse {
         path: params.path,
         name: params.name,
         kind: kind.map(|k| kind_to_str(k).to_string()),

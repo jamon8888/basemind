@@ -251,6 +251,13 @@ pub fn table() -> Vec<Row> {
         pair("shell", "list", "shell list"),
         pair("shell", "broadcast", "shell broadcast"),
     ]);
+    // The `docs search` CLI (the standalone `docs_search` MCP tool's CLI half) compiles only
+    // with `documents`, so its capability row is feature-gated like the CLI commands it describes.
+    #[cfg(feature = "documents")]
+    rows.extend([
+        // First-class document search: a standalone MCP tool, not a mode-dispatched domain
+        cli_only("docs search", "realises the standalone `docs_search` MCP tool"),
+    ]);
     // `redact` and the `vault` group compile only with `documents`, on both the CLI and the MCP side.
     #[cfg(feature = "documents")]
     rows.extend([

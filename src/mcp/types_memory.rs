@@ -200,6 +200,10 @@ pub(super) struct MemoryPutResponse {
     pub key: String,
     pub created_at: i64,
     pub updated_at: i64,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub deduplicated: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub existing_key: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize, schemars::JsonSchema)]
@@ -209,6 +213,14 @@ pub struct MemoryGetParams {
     /// Memory tier: `group` (shared, default) or `individual` (per-agent).
     #[serde(default)]
     pub visibility: Visibility,
+    /// Also return a contradicted record from `memory_archive`, with `invalid_at` set.
+    #[serde(default)]
+    pub include_invalidated: bool,
+}
+
+#[cfg(feature = "memory")]
+fn is_zero(value: &i64) -> bool {
+    *value == 0
 }
 
 #[cfg(feature = "memory")]
@@ -219,6 +231,10 @@ pub(super) struct MemoryEntry {
     pub tags: Vec<String>,
     pub created_at: i64,
     pub updated_at: i64,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub valid_at: i64,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub invalid_at: i64,
 }
 
 #[derive(Debug, Deserialize, Serialize, schemars::JsonSchema)]
@@ -372,6 +388,13 @@ pub struct MemoryRecord {
     /// Git-derived importance in `[0,1)`; decays when the memory goes stale. Never an LLM rating.
     #[serde(default)]
     pub importance: f32,
+    /// Micros when this fact became true. Defaults to `created_at` for legacy records.
+    #[serde(default)]
+    pub valid_at: i64,
+    /// Micros when this fact was contradicted. `0` means still valid; invalidated records are
+    /// moved to `memory_archive` rather than deleted, so history stays queryable.
+    #[serde(default)]
+    pub invalid_at: i64,
 }
 
 #[cfg(test)]
@@ -474,6 +497,8 @@ mod tests {
         assert_eq!(decoded.verified, VerifyState::Unverified);
         assert_eq!(decoded.last_verified, 0);
         assert_eq!(decoded.importance, 0.0);
+        assert_eq!(decoded.valid_at, 0);
+        assert_eq!(decoded.invalid_at, 0);
         assert!(decoded.provenance.symbols.is_empty());
         assert!(decoded.provenance.files.is_empty());
         assert!(decoded.provenance.commands.is_empty());
@@ -501,6 +526,8 @@ mod tests {
             verified: VerifyState::Stale,
             last_verified: 999,
             importance: 0.42,
+            valid_at: 0,
+            invalid_at: 0,
         };
         let bytes = rmp_serde::to_vec_named(&record).expect("encode");
         let decoded: MemoryRecord = rmp_serde::from_slice(&bytes).expect("decode");

@@ -78,11 +78,11 @@ with more features:
 BASEMIND_BIN=./target/release/basemind ./benchmarks/run.sh benchmarks/tasks.example.yaml
 ```
 
-## Why the example tasks don't use `basemind memory documents`
+## Why the example tasks don't use `basemind docs search`
 
 The `documents` tier is meant to represent basemind's document/prose-search surface as
 compared to a `grep`/`cat` baseline. The "correct" command for real semantic search is
-`basemind memory documents <query>`, but that mode is gated behind the `documents` Cargo
+`basemind docs search <query>` (alias: `basemind memory documents <query>`), but that surface is gated behind the `documents` Cargo
 feature, which pulls in `xberg`'s ONNX runtime (`ort`) for embeddings/reranking/NER. Building
 that feature downloads prebuilt ONNX binaries over HTTPS from `cdn.pyke.io` at compile time,
 and in this environment that download fails inside `cargo build` with `invalid peer
@@ -96,7 +96,7 @@ Given that, `benchmarks/tasks.example.yaml`'s `documents`-tier tasks use `basemi
 doc comments instead of true semantic search (markdown is document-tier now, so `code grep`
 cannot see it) — it only needs the `tokenizer` feature, so it actually runs
 in this environment. If you have a binary built with `--features documents` in an environment
-where the ONNX download succeeds, swap those two tasks for real `basemind memory documents
+where the ONNX download succeeds, swap those two tasks for real `basemind docs search
 <query>` calls; the harness itself doesn't care which CLI surface a task uses.
 
 ## Task file format

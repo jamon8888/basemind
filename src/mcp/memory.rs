@@ -1,6 +1,10 @@
 //! Helper bodies for the 6 memory + document-search MCP tools.
 
+#[cfg(feature = "documents")]
+use std::num::NonZeroUsize;
 use std::sync::Arc;
+#[cfg(feature = "documents")]
+use std::sync::{Mutex, OnceLock};
 
 use rmcp::ErrorData as McpError;
 #[cfg(any(feature = "memory", feature = "documents"))]
@@ -22,6 +26,119 @@ use super::types_memory::{
 };
 #[cfg(feature = "documents")]
 use crate::extract::doc::{DocEntity, DocKeyword, DocSummary};
+#[cfg(feature = "documents")]
+use lru::LruCache;
+
+/// Ranked-list memo for `docs_search`. Upstream v0.34 keeps a query's ranked list for two
+/// minutes so a page or a repeated call skips retrieval and the cross-encoder reranker. We use
+/// a bounded LRU (16 entries / 4 MiB) keyed on the query fingerprint plus the document-index
+/// generation and cursor; `cache_generation` is bumped by rescan, so stale pages cannot be served.
+/// No workspace state is touched: this is a pure read-stack memo, shared process-wide.
+#[cfg(feature = "documents")]
+const DOCS_SEARCH_CACHE_CAPACITY: usize = 16;
+#[cfg(feature = "documents")]
+const DOCS_SEARCH_CACHE_BYTES: usize = 4 * 1024 * 1024;
+
+#[cfg(feature = "documents")]
+struct CachedDocsSearch {
+    response: SearchDocumentsResponse,
+    bytes: usize,
+}
+
+#[cfg(feature = "documents")]
+struct DocsSearchMemo {
+    entries: LruCache<String, CachedDocsSearch>,
+    bytes: usize,
+}
+
+#[cfg(feature = "documents")]
+static DOCS_SEARCH_MEMO: OnceLock<Mutex<DocsSearchMemo>> = OnceLock::new();
+
+#[cfg(feature = "documents")]
+fn docs_search_memo() -> &'static Mutex<DocsSearchMemo> {
+    DOCS_SEARCH_MEMO.get_or_init(|| {
+        Mutex::new(DocsSearchMemo {
+            entries: LruCache::new(NonZeroUsize::new(DOCS_SEARCH_CACHE_CAPACITY).expect("nonzero cache capacity")),
+            bytes: 0,
+        })
+    })
+}
+
+/// A cached response, cloned cheaply (hits are small strings). The caller rewrites `elapsed_us`
+/// so a cache hit does not claim the original retrieval latency.
+#[cfg(feature = "documents")]
+fn docs_search_cache_get(key: &str) -> Option<SearchDocumentsResponse> {
+    let mut memo = docs_search_memo()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    memo.entries.get(key).map(|entry| entry.response.clone())
+}
+
+#[cfg(feature = "documents")]
+fn docs_search_cache_put(key: String, response: &SearchDocumentsResponse) {
+    let bytes = response
+        .hits
+        .iter()
+        .map(|hit| hit.path.len() + hit.text.len() + 256)
+        .sum::<usize>()
+        + 256;
+    if bytes > DOCS_SEARCH_CACHE_BYTES {
+        return;
+    }
+    let mut memo = docs_search_memo()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(older) = memo.entries.put(
+        key,
+        CachedDocsSearch {
+            response: response.clone(),
+            bytes,
+        },
+    ) {
+        memo.bytes = memo.bytes.saturating_sub(older.bytes);
+    }
+    memo.bytes = memo.bytes.saturating_add(bytes);
+    while memo.bytes > DOCS_SEARCH_CACHE_BYTES {
+        match memo.entries.pop_lru() {
+            Some((_, evicted)) => memo.bytes = memo.bytes.saturating_sub(evicted.bytes),
+            None => break,
+        }
+    }
+}
+
+#[cfg(all(test, feature = "documents"))]
+mod docs_search_cache_tests {
+    use super::*;
+
+    fn response(query: &str, elapsed: u64) -> SearchDocumentsResponse {
+        SearchDocumentsResponse {
+            query: query.to_string(),
+            budgeted: false,
+            hits: Vec::new(),
+            next_cursor: None,
+            cursor_invalidated: false,
+            elapsed_us: elapsed,
+        }
+    }
+
+    #[test]
+    fn replays_a_stored_response_and_stays_bounded() {
+        let key = "test|scope|0|fingerprint|None".to_string();
+        docs_search_cache_put(key.clone(), &response("docket 2024-123", 100));
+        let replayed = docs_search_cache_get(&key).expect("cached response");
+        assert_eq!(replayed.query, "docket 2024-123");
+        assert_eq!(replayed.elapsed_us, 100);
+
+        for i in 0..20 {
+            docs_search_cache_put(format!("key-{i}"), &response(&format!("q-{i}"), i));
+        }
+        let memo = docs_search_memo()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        assert!(memo.entries.len() <= DOCS_SEARCH_CACHE_CAPACITY);
+        assert!(memo.bytes <= DOCS_SEARCH_CACHE_BYTES);
+    }
+}
 
 #[cfg(feature = "intelligence")]
 pub(super) async fn embed_query(state: &ServerState, text: &str) -> Result<Vec<f32>, McpError> {
@@ -319,9 +436,15 @@ pub(super) async fn run_memory_put(state: &ServerState, params: MemoryPutParams)
     let (vis_byte, owner) = namespace(state, params.visibility);
     let tags = params.tags.clone().unwrap_or_default();
 
-    let (created_at, updated_at) = memory_put_fjall(state, vis_byte, owner, &params.key, &params.value, &tags).await?;
+    let outcome = memory_put_fjall(state, vis_byte, owner, &params.key, &params.value, &tags).await?;
+    let created_at = outcome.created_at;
+    let updated_at = outcome.updated_at;
+    let deduplicated = outcome.deduplicated;
+    let existing_key = outcome.existing_key;
 
-    if params.embed {
+    // A duplicate already has a LanceDB row under the existing key; writing another one would
+    // create two vectors for the same fact.
+    if params.embed && !deduplicated {
         let embedding = embed_query(state, &params.value).await?;
         let lance = lance_store(state).await?;
         let row = crate::lance::MemoryRow {
@@ -345,6 +468,8 @@ pub(super) async fn run_memory_put(state: &ServerState, params: MemoryPutParams)
         key: params.key,
         created_at,
         updated_at,
+        deduplicated,
+        existing_key,
     })
 }
 
@@ -361,7 +486,7 @@ async fn memory_put_fjall(
     key: &str,
     value: &str,
     tags: &[String],
-) -> Result<(i64, i64), McpError> {
+) -> Result<super::memory_ops::PutOutcome, McpError> {
     #[cfg(all(feature = "comms", any(unix, windows)))]
     if state.shared.daemon_writer {
         use crate::comms::memory_proto::{MemoryOp, MemoryOutcome};
@@ -375,7 +500,17 @@ async fn memory_put_fjall(
         };
         let outcome = super::helpers_comms::dispatch_memory_op(state, op).await?;
         return match outcome {
-            MemoryOutcome::Put { created_at, updated_at } => Ok((created_at, updated_at)),
+            MemoryOutcome::Put {
+                created_at,
+                updated_at,
+                deduplicated,
+                existing_key,
+            } => Ok(super::memory_ops::PutOutcome {
+                created_at,
+                updated_at,
+                deduplicated,
+                existing_key,
+            }),
             other => Err(McpError::internal_error(
                 format!("memory_put: unexpected daemon outcome {other:?}"),
                 None,
@@ -413,6 +548,7 @@ pub(super) async fn run_memory_get(state: &ServerState, params: MemoryGetParams)
             vis_byte,
             owner: owner.to_string(),
             key: params.key.clone(),
+            include_invalidated: params.include_invalidated,
         };
         let outcome = super::helpers_comms::dispatch_memory_op(state, op).await?;
         let entry = match outcome {
@@ -432,8 +568,15 @@ pub(super) async fn run_memory_get(state: &ServerState, params: MemoryGetParams)
         .index_db
         .as_ref()
         .ok_or_else(|| McpError::internal_error("memory_by_key index not available", None))?;
-    let entry: Option<MemoryEntry> =
-        super::memory_ops::get_core(idx, &state.shared.scope, vis_byte, owner, &params.key)?.map(wire_to_entry);
+    let entry: Option<MemoryEntry> = super::memory_ops::get_core(
+        idx,
+        &state.shared.scope,
+        vis_byte,
+        owner,
+        &params.key,
+        params.include_invalidated,
+    )?
+    .map(wire_to_entry);
     json_result(&entry)
 }
 
@@ -446,6 +589,8 @@ fn wire_to_entry(w: super::memory_ops::WireMemoryEntry) -> MemoryEntry {
         tags: w.tags,
         created_at: w.created_at,
         updated_at: w.updated_at,
+        valid_at: w.valid_at,
+        invalid_at: w.invalid_at,
     }
 }
 
@@ -740,6 +885,38 @@ pub(super) async fn run_search_documents(
         reranker_model.as_deref(),
     );
 
+    // Resolve the per-call format override before consulting the memo, so a replay answers in
+    // the caller's encoding rather than the encoding of the call that first filled the entry.
+    let effective_format = match params.format.as_deref().map(str::trim) {
+        Some(f) if f.eq_ignore_ascii_case("toon") => crate::config::OutputFormat::Toon,
+        Some(f) if f.eq_ignore_ascii_case("json") => crate::config::OutputFormat::Json,
+        _ => output_format,
+    };
+
+    // `document_query_fingerprint` does not cover the facet filters or the cursor, so they are
+    // part of the key here. Per-call overrides can change knobs it also does not cover, so
+    // overridden calls are never replayed.
+    let cache_key = (!params.overrides.any()).then(|| {
+        format!(
+            "{}|{}|{}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
+            scope,
+            state.shared.cache_generation.load(std::sync::atomic::Ordering::Relaxed),
+            query_fingerprint,
+            params.limit,
+            params.cursor,
+            params.doc_type,
+            params.section,
+            params.jurisdiction,
+            params.doc_date,
+        )
+    });
+    if let Some(key) = cache_key.as_ref() {
+        if let Some(mut cached) = docs_search_cache_get(key) {
+            cached.elapsed_us = elapsed_us(__body);
+            return format_response(&cached, effective_format);
+        }
+    }
+
     let (mut hits, cursor_generation, cursor_offset, raw_page_len, has_more, cursor_invalidated) = if lexical_only {
         let max_relaxations = state.shared.config.documents.fusion.max_relaxations;
         let lance = lance_store_lexical(state).await?;
@@ -1033,12 +1210,6 @@ pub(super) async fn run_search_documents(
 
     hits.truncate(limit);
 
-    let output_format = match params.format.as_deref().map(str::trim) {
-        Some(f) if f.eq_ignore_ascii_case("toon") => crate::config::OutputFormat::Toon,
-        Some(f) if f.eq_ignore_ascii_case("json") => crate::config::OutputFormat::Json,
-        _ => output_format,
-    };
-
     let budget = super::budget::apply_budget(hits, params.max_tokens);
     let budgeted = budget.budgeted;
     let budget_kept_len = budget.items.len();
@@ -1057,17 +1228,18 @@ pub(super) async fn run_search_documents(
     } else {
         None
     };
-    format_response(
-        &SearchDocumentsResponse {
-            query: params.query,
-            budgeted,
-            hits: budget.items,
-            next_cursor,
-            cursor_invalidated,
-            elapsed_us: elapsed_us(__body),
-        },
-        output_format,
-    )
+    let response = SearchDocumentsResponse {
+        query: params.query,
+        budgeted,
+        hits: budget.items,
+        next_cursor,
+        cursor_invalidated,
+        elapsed_us: elapsed_us(__body),
+    };
+    if let Some(key) = cache_key {
+        docs_search_cache_put(key, &response);
+    }
+    format_response(&response, effective_format)
 }
 
 #[path = "memory_documents.rs"]

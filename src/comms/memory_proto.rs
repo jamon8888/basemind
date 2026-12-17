@@ -30,6 +30,9 @@ pub enum MemoryOp {
         owner: String,
         /// The memory key.
         key: String,
+        /// Also return a contradicted record from `memory_archive`, with `invalid_at` set.
+        #[serde(default)]
+        include_invalidated: bool,
     },
     /// Upsert a record (read-modify-write preserving `created_at`). Returns [`MemoryOutcome::Put`].
     Put {
@@ -80,6 +83,12 @@ pub enum MemoryOutcome {
         created_at: i64,
         /// Micros of this write.
         updated_at: i64,
+        /// True when the content already existed under a different key; no row was written.
+        #[serde(default)]
+        deduplicated: bool,
+        /// The key that already held this content, when deduplicated.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        existing_key: Option<String>,
     },
     /// Reply to [`MemoryOp::Get`]: the record, or `None` when the key is absent.
     Got(Option<WireMemoryEntry>),

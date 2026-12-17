@@ -74,7 +74,7 @@ Treat an empty or partial result carrying a `notice` as "retry shortly," not "no
 
 The code map holds code only. Prose, data and configuration files (Markdown, reStructuredText,
 AsciiDoc, JSON, YAML, TOML, XML, CSV, INI, `.env`, diffs and the like) are routed to the document
-tier instead: chunked, embedded and searched as text with `memory documents`, never listed as
+tier instead: chunked, embedded and searched as text with `docs_search` (CLI: `basemind docs search`), never listed as
 symbols. That keeps `code outline`, `code symbols` and `code grep` free of README headings and
 config keys. `[documents] include` / `exclude` and `mime_allowlist` decide which of those files are
 indexed; with the `documents` feature compiled out they fall back to the code map.
@@ -86,7 +86,7 @@ record such as `docs/adr/0007-*.md` still resolves as a graph decision node.
 
 Search and memory (semantic search over documents and stored notes) are powered by
 [LanceDB](https://github.com/lancedb/lancedb), an in-process vector database. When you call
-`memory documents`, basemind compares your query against the embeddings of every document chunk
+`docs_search`, basemind compares your query against the embeddings of every document chunk
 and returns the closest matches by meaning, not just by keywords.
 
 The shared memory store works the same way: agents can write notes with `memory put`, and other

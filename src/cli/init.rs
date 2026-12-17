@@ -144,7 +144,9 @@ pub(crate) const INIT_SCAFFOLD_TOML: &str = r##"# basemind configuration — htt
 # always wins. Non-embedded documents stay extracted + keyword-searchable. Changing either (or embed)
 # removes the vectors of newly ineligible documents on the next scan.
 # embed_include = []
-# embed_exclude = []
+# Structured data formats are excluded by default (still keyword-searchable, no vectors):
+# embed_exclude = ["**/*.json", "**/*.jsonc", "**/*.json5", "**/*.jsonl", "**/*.ndjson", "**/*.geojson", "**/*.yaml", "**/*.yml", "**/*.toml", "**/*.csv", "**/*.tsv", "**/*.xml"]
+# Set embed_exclude = [] to embed them as before.
 # Route archives (.zip/.tar/.jar/…) into the recursive archive extractor. Off by default so one
 # archive can't explode into thousands of embeds. True binaries are always skipped. In the shared
 # daemon this also needs BASEMIND_DAEMON_ALLOW_EXTRACT_ARCHIVES=1 in the daemon's environment.

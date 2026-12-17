@@ -20,6 +20,8 @@ pub mod code;
 pub mod comms_daemon;
 pub mod context;
 pub mod cpu_features;
+#[cfg(feature = "documents")]
+pub mod documents;
 pub mod exit;
 pub mod git;
 pub mod graph;
@@ -73,6 +75,11 @@ pub enum ToolCmd {
     /// (needs `--features memory,documents`).
     #[command(subcommand)]
     Memory(memory::MemoryCmd),
+    /// Search indexed documents directly (needs `--features documents`). `memory documents`
+    /// stays as a compatibility alias.
+    #[cfg(feature = "documents")]
+    #[command(subcommand)]
+    Docs(documents::DocsCmd),
     /// On-demand web ingestion (needs `--features crawl`). Withheld from `hacienda-legal`.
     #[cfg(not(feature = "hacienda-legal"))]
     #[command(subcommand)]
@@ -175,6 +182,8 @@ pub fn run(
             ToolCmd::Git(g) => git::run(&server, g, &opts, &mut out).await?,
             ToolCmd::Graph(g) => graph::run(&server, g, &opts, &mut out).await?,
             ToolCmd::Memory(m) => memory::run(&server, m, &opts, &mut out).await?,
+            #[cfg(feature = "documents")]
+            ToolCmd::Docs(d) => documents::run(&server, d, &opts, &mut out).await?,
             #[cfg(not(feature = "hacienda-legal"))]
             ToolCmd::Web(w) => web::run(&server, w, &opts, &mut out).await?,
             ToolCmd::Admin(a) => admin::run(&server, a, &opts, &mut out).await?,

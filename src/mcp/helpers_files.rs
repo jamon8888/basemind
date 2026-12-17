@@ -15,6 +15,20 @@ use super::types::{
     FindFilesEntry, FindFilesParams, FindFilesResponse, ListFilesEntry, ListFilesParams, ListFilesResponse,
 };
 
+fn list_result<T: serde::Serialize>(
+    value: &T,
+    format: super::toon::ResponseFormat,
+) -> Result<CallToolResult, McpError> {
+    super::toon::format_lean_result(value, format, super::toon::LeanRows::None)
+}
+
+fn find_result<T: serde::Serialize>(
+    value: &T,
+    format: super::toon::ResponseFormat,
+) -> Result<CallToolResult, McpError> {
+    super::toon::format_lean_result(value, format, super::toon::LeanRows::FindFiles)
+}
+
 /// Body of the `code` tool's `files` mode: enumerate indexed paths with optional substring
 /// (`path_contains`) and `language` filters, then paginate.
 pub(super) async fn run_list_files(state: &ServerState, params: ListFilesParams) -> Result<CallToolResult, McpError> {
@@ -28,7 +42,7 @@ pub(super) async fn run_list_files(state: &ServerState, params: ListFilesParams)
         Some(c) => {
             let (offset, snapshot_id) = c.decode_in_memory()?;
             if snapshot_id != generation {
-                return super::toon::format_result(
+                return list_result(
                     &ListFilesResponse {
                         total: 0,
                         returned: 0,
@@ -117,7 +131,7 @@ pub(super) async fn run_list_files(state: &ServerState, params: ListFilesParams)
         None
     };
 
-    super::toon::format_result(
+    list_result(
         &ListFilesResponse {
             total,
             returned: files.len(),
@@ -151,7 +165,7 @@ pub(super) async fn run_find_files(state: &ServerState, params: FindFilesParams)
         Some(c) => {
             let (offset, snapshot_id) = c.decode_in_memory()?;
             if snapshot_id != generation {
-                return super::toon::format_result(
+                return find_result(
                     &FindFilesResponse {
                         total: 0,
                         returned: 0,
@@ -274,7 +288,7 @@ pub(super) async fn run_find_files(state: &ServerState, params: FindFilesParams)
         None
     };
 
-    super::toon::format_result(
+    find_result(
         &FindFilesResponse {
             total,
             returned: files.len(),

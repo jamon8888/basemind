@@ -17,9 +17,10 @@ on:
         required: true
         default: "0.40.1-rc.14"
       source_ref:
-        description: Git ref to build (defaults to the merged main commit)
+        description: Git ref to build (defaults to the merged main commit whose Cargo.toml version matches the version input)
         required: false
-        default: "9cba2e06d9ca3a00c288589ea85e1d8ba09a4e54"
+        # Must carry Cargo.toml version 0.40.1-rc.14, matching the `version` default above.
+        default: "e63335311c04f72a37a785b303118c40acdbe475"
   push:
     branches:
       - release/non-publishing-assets
