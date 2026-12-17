@@ -9,6 +9,7 @@ description = 'Full AI context layer over MCP — tree-sitter code-map, document
 license = 'MIT'
 requires-python = '>=3.11'
 keywords = ['mcp', 'agent-context', 'rag', 'code-map', 'tree-sitter']
+dependencies = ['mcp>=1.0']
 
 [project.readme]
 content-type = 'text/markdown'
@@ -21,9 +22,6 @@ basemind = 'basemind_hermes_plugin'
 [project.urls]
 Homepage = 'https://github.com/jamon8888/basemind'
 Repository = 'https://github.com/jamon8888/basemind'
-
-[project.dependencies]
-mcp = '>=1.0'
 
 [tool]
 [tool.hatch]
