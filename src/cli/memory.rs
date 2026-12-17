@@ -8,9 +8,13 @@
 //! and dispatch identically — a mode whose feature is missing surfaces the tool's own
 //! "rebuild with --features …" error.
 
-use std::io::{Read, Write};
+#[cfg(feature = "memory")]
+use std::io::Read;
+use std::io::Write;
 
-use anyhow::{Context, Result};
+#[cfg(feature = "memory")]
+use anyhow::Context;
+use anyhow::Result;
 use clap::Subcommand;
 
 use crate::mcp::BasemindServer;
