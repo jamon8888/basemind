@@ -251,6 +251,13 @@ pub fn table() -> Vec<Row> {
         pair("shell", "list", "shell list"),
         pair("shell", "broadcast", "shell broadcast"),
     ]);
+    // The `memory capture` CLI (the standalone `memory_capture` MCP tool's CLI half) compiles
+    // only with `memory`, so its capability row is feature-gated like the CLI command it describes.
+    #[cfg(feature = "memory")]
+    rows.extend([cli_only(
+        "memory capture",
+        "realises the standalone `memory_capture` MCP tool; opt-in via BASEMIND_MEMORY_AUTOCAPTURE=1",
+    )]);
     // The `docs search` CLI (the standalone `docs_search` MCP tool's CLI half) compiles only
     // with `documents`, so its capability row is feature-gated like the CLI commands it describes.
     #[cfg(feature = "documents")]
