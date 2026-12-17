@@ -322,7 +322,7 @@ pub(super) async fn run_proposals_mine(
 /// inserts as the sole fjall writer); every other build calls
 /// [`apply_mine_core`](super::proposals_ops::apply_mine_core) against the local index.
 #[cfg(feature = "memory")]
-async fn apply_mined_candidates(
+pub(super) async fn apply_mined_candidates(
     state: &ServerState,
     candidates: Vec<(String, ProposalRecord)>,
 ) -> Result<u32, McpError> {

@@ -226,7 +226,7 @@ fn is_zero(value: &i64) -> bool {
 /// Where a recalled fact came from. Kept optional so legacy callers are unaffected.
 #[cfg(feature = "memory")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
-pub(super) struct MemorySource {
+pub(crate) struct MemorySource {
     /// Repo-relative file the fact was derived from, when known.
     pub path: Option<String>,
     /// Line in that file, when known.

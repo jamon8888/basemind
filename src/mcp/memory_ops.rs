@@ -137,6 +137,9 @@ pub(crate) enum MemoryOpError {
     /// Serializing a [`MemoryRecord`] to msgpack failed.
     #[error("serialize memory record: {0}")]
     Serialize(rmp_serde::encode::Error),
+    /// Deserializing a stored [`MemoryRecord`] from msgpack failed.
+    #[error("deserialize memory record: {0}")]
+    Deserialize(rmp_serde::decode::Error),
 }
 
 impl From<MemoryOpError> for rmcp::ErrorData {
@@ -163,7 +166,7 @@ fn read_record(
     };
     match rmp_serde::from_slice(&bytes) {
         Ok(record) => Ok(Some(record)),
-        Err(e) => Err(MemoryOpError::Serialize(e)),
+        Err(e) => Err(MemoryOpError::Deserialize(e)),
     }
 }
 
@@ -236,10 +239,8 @@ pub(crate) fn put_core(
     // queryable and the live key holds only the current fact.
     if let Some(old) = &existing {
         if old.value != value {
-            let invalidated = MemoryRecord {
-                invalid_at: now,
-                ..*old
-            };
+            let mut invalidated = old.clone();
+            invalidated.invalid_at = now;
             let raw_key = crate::index::keys::memory_by_key(scope, vis_byte, owner, key);
             let bytes = rmp_serde::to_vec_named(&invalidated).map_err(MemoryOpError::Serialize)?;
             idx.memory_archive
@@ -293,10 +294,7 @@ pub(crate) fn get_core(
                 .memory_archive
                 .get(raw_key.as_slice())
                 .map_err(|source| MemoryOpError::Fjall { op: "get", source })?;
-            match rmp_serde::from_slice(&bytes) {
-                Ok(record) => Some(record),
-                Err(_) => None,
-            }
+            bytes.and_then(|b| rmp_serde::from_slice(&b).ok())
         }
         None => None,
     };
