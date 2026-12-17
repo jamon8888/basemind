@@ -912,11 +912,11 @@ pub(super) async fn run_search_documents(
             params.doc_date,
         )
     });
-    if let Some(key) = cache_key.as_ref() {
-        if let Some(mut cached) = docs_search_cache_get(key) {
-            cached.elapsed_us = elapsed_us(__body);
-            return format_response(&cached, effective_format);
-        }
+    if let Some(key) = cache_key.as_ref()
+        && let Some(mut cached) = docs_search_cache_get(key)
+    {
+        cached.elapsed_us = elapsed_us(__body);
+        return format_response(&cached, effective_format);
     }
 
     let (mut hits, cursor_generation, cursor_offset, raw_page_len, has_more, cursor_invalidated) = if lexical_only {
