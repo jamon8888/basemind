@@ -52,6 +52,9 @@ fn build_repo() -> TempDir {
 }
 
 fn decode(result: &CallToolResult) -> Value {
+    if let Some(structured) = &result.structured_content {
+        return structured.clone();
+    }
     let raw = result
         .content
         .iter()

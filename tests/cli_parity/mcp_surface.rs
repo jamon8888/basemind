@@ -164,6 +164,9 @@ impl Session {
         if result.is_error == Some(true) {
             return Err(text);
         }
+        if let Some(structured) = result.structured_content {
+            return Ok(structured);
+        }
         serde_json::from_str(&text).map_err(|e| format!("non-JSON payload ({e}): {text}"))
     }
 
