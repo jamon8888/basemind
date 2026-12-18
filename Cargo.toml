@@ -170,6 +170,7 @@ intel-macos = ["full", "ort-dynamic"]
 # rmcp's direct stdio transport in this profile. Also excluded are shells,
 # crawl, code-intel and code-search — a client folder is documents, not code.
 hacienda-legal = ["documents", "memory", "ner-candle", "graphrag"]
+legal = ["documents", "memory", "graphrag", "xberg/ocr", "xberg/paddle-ocr"]
 graphrag = ["documents", "dep:lance-graph", "dep:arrow-select", "dep:arrow-ipc", "dep:arrow56"]
 test-support = ["dep:tempfile"]
 

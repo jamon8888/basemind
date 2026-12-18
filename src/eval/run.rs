@@ -45,7 +45,15 @@ async fn call(server: &BasemindServer, task: &Task) -> Result<(String, Value)> {
                     .map_err(bad_args)?;
             server.memory(Parameters(Lenient(p))).await
         }
+        EvalMode::Memory => {
+            let p: MemoryParams =
+                serde_json::from_value(Value::Object(wire_args(MemoryMode::Search.as_str(), &task.args)))
+                    .map_err(bad_args)?;
+            server.memory(Parameters(Lenient(p))).await
+        }
         other => {
+            // `other` here can only be code modes (Symbols, Outline, References, Callers, Grep, Find, Dependents)
+            // since Docs and Memory are handled above
             let code_mode = match other {
                 EvalMode::Symbols => CodeMode::Symbols,
                 EvalMode::Outline => CodeMode::Outline,
@@ -54,7 +62,7 @@ async fn call(server: &BasemindServer, task: &Task) -> Result<(String, Value)> {
                 EvalMode::Grep => CodeMode::Grep,
                 EvalMode::Find => CodeMode::Find,
                 EvalMode::Dependents => CodeMode::Dependents,
-                EvalMode::GitSearch | EvalMode::Docs => unreachable!("handled above"),
+                _ => unreachable!("unexpected eval mode in other arm"),
             };
             let p: CodeParams =
                 serde_json::from_value(Value::Object(wire_args(code_mode.as_str(), &task.args))).map_err(bad_args)?;

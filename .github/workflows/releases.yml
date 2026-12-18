@@ -1,0 +1,91 @@
+name: releases
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+jobs:
+  build-release:
+    name: Build & Release Binaries
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: Linux
+            target: x86_64-unknown-linux-gnu
+            # ~keep libc:thread_local offers slightly smaller binaries at the cost of requiring glibc 2.17+ on the target.
+            # ~keep On musl-based systems (notably Alpine), set: libc: "musl"
+            features: ""
+            # ~keep The `full` feature build is disk-heavy; reclaim space up front so the
+            # ~keep debug + release target dirs and the downloaded ONNX models don't hit ENOSPC.
+            timeout_minutes: 300
+          - os: Linux
+            target: i686-pc-windows-gnu
+            features: ""
+            timeout_minutes: 300
+          - os: macOS
+            target: aarch64-apple-darwin
+            features: "full"
+            timeout_minutes: 300
+          - os: macOS
+            target: x86_64-apple-darwin
+            features: "full"
+            timeout_minutes: 300
+          - os: Windows
+            target: i686-pc-windows-gnu
+            features: "comms shells"
+            timeout_minutes: 300
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ruby
+        uses: ruby/setup-ruby@v1
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust cargo registry
+        uses: actions/cache@v3
+        with:
+          path: ~/.cargo/registry
+          key: rust-registry-${{ matrix.os }}-${{ matrix.target }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            rust-registry-${{ matrix.os }}-${{ matrix.target }}-
+
+      - name: Cache Cargo build target
+        uses: actions/cache@v3
+        with:
+          path: target
+          key: rust-build-${{ matrix.os }}-${{ matrix.target }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            rust-build-${{ matrix.os }}-${{ matrix.target }}-
+
+      - name: Build binary (release)
+        run: cargo build --release --bin basemind --target ${{ matrix.target }} --features "${{ matrix.features }}"
+
+      - name: Rename binary for release
+        run: |
+          mkdir -p dist
+          BINARY=target/release/basemind
+          if [ ${{ matrix.os }} = "Windows" ]; then
+            mv $BINARY dist/basemind-${{ matrix.target }}-release.exe
+          else
+            mv $BINARY dist/basemind-${{ matrix.os }}-${{ matrix.target }}-release
+          fi
+
+      - name: Upload Release Asset
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v0.40.2
+          name: basemind-${{ matrix.os }}-${{ matrix.target }}-release
+          file: dist/basemind-${{ matrix.os }}-${{ matrix.target }}-release
+          overwrite: true
