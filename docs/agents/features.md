@@ -30,6 +30,7 @@ unavailable; advertised modes alone do not prove that an operation can run.
 | `full` | The complete profile: documents, memory, crawl, comms, shells, code intelligence, code search and Candle NER. **Does not include `graphrag`.** |
 | `hacienda` | Documents, memory, code search, Candle NER and comms for gateway integration. |
 | `hacienda-legal` | The confidential professional profile: documents (ingestion, RAG retrieval, redaction + `vault` rehydration), memory, Candle NER and GraphRAG. It withholds **every code tool** (MCP `code` and CLI `code`), comms (`agents` / `workspace` / broker), and crawl (`web` / `crawl`) — as do shells, code-intel and code-search. `basemind serve` uses direct stdio. Ships as `basemind-hacienda-legal-<triple>` release assets. Config preset: `examples/basemind-hacienda-legal.toml`. |
+| `legal` | Alias of `hacienda-legal` used by the four-leg CI matrix (Linux, Apple Silicon, Intel macOS and Windows): documents with OCR, memory, GraphRAG, Candle/ONNX NER and embeddings, with code/comms/crawl/shells withheld. |
 | `graphrag` | Optional entity graph dependencies plus the operational `graph entities` (restricted Cypher) and `graph rag` (vector seeds → bounded entity expansion → fused retrieval) query surface. Enabled by `hacienda-legal`, not by `full`. |
 | `ort-dynamic` | Dynamic ONNX Runtime loading through xberg when that dependency is enabled. |
 | `intel-macos` | `full` plus `ort-dynamic`; use this profile for x86_64 macOS when a runtime dylib is available. |

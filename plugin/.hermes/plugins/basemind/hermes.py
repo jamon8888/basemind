@@ -1,6 +1,6 @@
 # AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-# Content-Hash: blake3:6d87964c5d11e6c94d524882f3c1de25617f6b4af9d2affda4a454192057ab81
-# Source-Hash: blake3:eed537d474220e1c40274f69cc4caca3f53a91b39f1b2d040860c8104099b74c
+# Content-Hash: blake3:4c1969750198212dd4ed1e0a622dc1f1b92485199418bc5750f8110bfc2dcf10
+# Source-Hash: blake3:91337ac9b4c59ca167d3873665ca266b6f9646a484d7ee259a922071648e062a
 # Schema-Version: v1
 
 """Hermes Agent plugin registration for basemind.
@@ -307,7 +307,6 @@ TOOL_NAMES = [
     "memory",
     "admin",
     "agents",
-    "docs_search",
 ]
 DISCOVERY_TOOL = "list_tools"
 REQUEST_TIMEOUT_SECONDS = 300

@@ -1,13 +1,12 @@
 ---
-description: Ask basemind anything about the current codebase — outlines, refs, callers, git history, blame, diffs, docs, memory.
 argument-hint: <question about the codebase>
-name: bm
+description: Ask basemind anything about the current codebase — outlines, refs, callers, git history, blame, diffs, docs, memory.
 ---
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:a4cae40ce134176c586a8b248fb34523ddf3746a519251d8be82fde9daa14331
-Source-Hash: blake3:68df2cb4f3ebd16709bc7a48d2bb175272defba63947e130e2b8707b82bbe386
+Content-Hash: blake3:785574eca049f5c6956d829614803d69e43b9164d55f111825f0ec7e52c9db6a
+Source-Hash: blake3:91337ac9b4c59ca167d3873665ca266b6f9646a484d7ee259a922071648e062a
 Schema-Version: v1
 -->
 

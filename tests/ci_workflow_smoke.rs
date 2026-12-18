@@ -157,16 +157,45 @@ fn no_unverified_linker_or_cache_tool_is_reintroduced_silently() {
     }
 }
 
-/// Intel macOS must exercise the dynamic ONNX Runtime profile. `macos-latest` is the ARM64 leg;
-/// putting plain `full` on an Intel runner asks ort-sys for the unavailable static x86_64 runtime.
+/// CI has four legal-profile legs. Intel macOS must install the dynamic ONNX Runtime dylib
+/// and expose `ORT_DYLIB_PATH`, because the legal profile links no static x86_64 runtime.
 #[test]
 fn intel_macos_uses_the_dynamic_runtime_profile() {
     let workflow = workflow();
     let test = test_job(&workflow);
     assert!(
-        test.contains("os: macos-15-intel") && test.contains("features: \"intel-macos\""),
-        "CI must keep a native Intel macOS leg on the `intel-macos` feature profile"
+        test.contains("os: macos-15-intel") && test.contains("features: \"legal\""),
+        "CI must keep a native Intel macOS leg on the `legal` feature profile"
     );
+    assert!(
+        test.contains("name: Install Intel ONNX Runtime")
+            && test.contains("if: matrix.os == 'macos-15-intel'")
+            && test.contains("ORT_DYLIB_PATH="),
+        "the Intel macOS legal leg must install ONNX Runtime and export ORT_DYLIB_PATH"
+    );
+}
+
+/// The test matrix is exactly four legal-profile legs: Linux, macOS Silicon, macOS Intel and
+/// Windows. Keeping one profile across every runner prevents an untested feature combination
+/// from riding along in release builds.
+#[test]
+fn ci_matrix_is_four_legal_profile_legs() {
+    let workflow = workflow();
+    let test = test_job(&workflow);
+    let matrix = test.split("      matrix:\n").nth(1).expect("matrix section");
+    let matrix = matrix.split("\n    steps:").next().unwrap();
+    let entries: Vec<&str> = matrix.split("\n          - os: ").skip(1).collect();
+    assert_eq!(entries.len(), 4, "CI must have exactly four build legs");
+    for (os, entry) in ["ubuntu-latest", "macos-latest", "macos-15-intel", "windows-2022"]
+        .into_iter()
+        .zip(entries)
+    {
+        assert!(entry.starts_with(os), "expected {os} leg, got: {entry}");
+        assert!(
+            entry.contains("features: \"legal\""),
+            "the {os} leg must build the `legal` profile"
+        );
+    }
 }
 
 /// One matrix `include` entry, from its `- os:` line to the next one (or `steps:`).
@@ -218,7 +247,7 @@ fn macos_runner_specific_skips_are_narrow_and_shared_by_one_test_step() {
          test name on two legs, so every remaining test must pass honestly"
     );
 
-    let intel = matrix_entry(test, "macos-15-intel", "intel-macos");
+    let intel = matrix_entry(test, "macos-15-intel", "legal");
     for name in [
         "parallel_memory_put_and_search",
         "hosted_keyword_search_reads_the_daemon_index_without_self_forwarding",
@@ -229,7 +258,7 @@ fn macos_runner_specific_skips_are_narrow_and_shared_by_one_test_step() {
         );
     }
 
-    let full = matrix_entry(test, "macos-latest", "full");
+    let full = matrix_entry(test, "macos-latest", "legal");
     for name in [
         "a_failed_policy_purge_is_not_recorded_and_is_retried",
         "candidate_cap_of_zero_is_unlimited",
@@ -238,19 +267,18 @@ fn macos_runner_specific_skips_are_narrow_and_shared_by_one_test_step() {
     ] {
         assert!(
             full.contains(&format!("--skip {name}")),
-            "the macOS `full` leg must skip the exact Fjall-EIO test `{name}`"
+            "the macOS Silicon legal leg must skip the exact Fjall-EIO test `{name}`"
         );
     }
 
-    // Only those two entries declare skips. In particular the macOS ARM `full`-adjacent legs
-    // (default features and hacienda-legal), both Linux `full` legs and Windows stay unskipped.
+    // Only those two entries declare skips. In particular Linux and Windows stay unskipped.
     let skip_entries = test
         .lines()
         .filter(|l| l.trim_start().starts_with("skip_args:"))
         .count();
     assert_eq!(
         skip_entries, 2,
-        "exactly two matrix entries may set `skip_args`: the Intel and macOS `full` legs"
+        "exactly two matrix entries may set `skip_args`: the Intel and macOS Silicon legal legs"
     );
 }
 

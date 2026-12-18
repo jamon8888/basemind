@@ -33,7 +33,7 @@ include = [
   "!/src/index/writer_tests.rs",
 ]
 name = "basemind"
-version = "0.40.1-rc.14"
+version = "0.40.2"
 authors = ["Na'aman Hirschfeld <nhirschfeld@gmail.com>"]
 edition = "2024"
 description = "Full AI context layer over MCP — tree-sitter code-map, document RAG (PDF/Office/HTML/email + OCR + reranker), shared agent memory, on-demand web crawl, git history + blame + per-symbol diff. 300+ languages, 10+ coding-agent harnesses, content-addressed Fjall + LanceDB."
@@ -170,7 +170,11 @@ intel-macos = ["full", "ort-dynamic"]
 # rmcp's direct stdio transport in this profile. Also excluded are shells,
 # crawl, code-intel and code-search — a client folder is documents, not code.
 hacienda-legal = ["documents", "memory", "ner-candle", "graphrag"]
-legal = ["documents", "memory", "graphrag", "xberg/ocr", "xberg/paddle-ocr"]
+# Released legal profile. Keep this an alias of `hacienda-legal` so the binary
+# carries the confidential profile gates (no code/web/comms/crawl/shells), NER
+# (`ner-candle` plus xberg/ner-onnx) and embeddings (`xberg/embeddings`) while
+# adding documents, memory, GraphRAG and OCR.
+legal = ["hacienda-legal"]
 graphrag = ["documents", "dep:lance-graph", "dep:arrow-select", "dep:arrow-ipc", "dep:arrow56"]
 test-support = ["dep:tempfile"]
 
@@ -308,6 +312,18 @@ zstd = "0.14.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 mach2 = "0.7"
+
+# ONNX Runtime 2.0.0-rc.15 ships no prebuilt x86_64-apple-darwin archive (see
+# ort-sys build/download/dist.tsv). Any ORT-backed feature (documents, memory,
+# legal) would otherwise fail at ort-sys build-script time on Intel macOS because
+# xberg's ner-onnx/auto-rotate features always enable `ort/download-binaries`.
+# Enable xberg's dynamic loader for that target only: `ort/load-dynamic` turns on
+# `ort-sys/disable-linking`, so the build script skips the unavailable download
+# and links no ONNX Runtime; the packaged binary loads its vendored
+# libonnxruntime.dylib (or ORT_DYLIB_PATH) at runtime. Features are target
+# specific, so Linux, Windows and Apple Silicon keep the bundled static runtime.
+[target.'cfg(all(target_os = "macos", target_arch = "x86_64"))'.dependencies]
+xberg = { version = "1.3.9", default-features = false, features = ["ort-dynamic"], optional = true }
 
 [build-dependencies]
 sha2 = "0.11"
