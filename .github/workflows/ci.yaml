@@ -40,10 +40,7 @@ jobs:
     name: test / ${{ matrix.os }} / ${{ matrix.features }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.timeout_minutes }}
-    # ~keep No job-level `continue-on-error`: the two runner-specific Intel tests are now scoped by
-    # ~keep exact name via `matrix.skip_args` on that leg alone, so every remaining test must pass.
-    # ~keep If a job key were reintroduced it belongs here, NOT in a matrix `include` entry (where
-    # ~keep `matrix` is not in scope and the workflow fails to parse with "Unrecognized named-value").
+    # ~keep No job-level `continue-on-error`: every remaining test must pass.
     env:
       CARGO_PROFILE_DEV_DEBUG: ${{ matrix.debug }}
       CARGO_PROFILE_TEST_DEBUG: ${{ matrix.debug }}
@@ -57,74 +54,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Linux default-feature build (legal profile)
           - os: ubuntu-latest
-            features: ""
+            features: "legal"
             timeout_minutes: 180
             debug: "1"
-          - os: ubuntu-latest
-            features: "full"
-            # ~keep 60 was sized when this leg died early on ENOSPC; now that it runs the whole
-            # ~keep suite it needs the same budget as the other `full` leg — it passed `cargo test`
-            # ~keep and was cut off mid `cargo build --release` at exactly 60m. 90 then proved too
-            # ~keep tight on a COLD cache: a dependency refresh changes `Cargo.lock`, misses the
-            # ~keep rust-cache key, and rebuilds debug + release from scratch, which roughly doubles
-            # ~keep both `full` legs (Linux 38m -> 79m, macOS 55m -> past 90m). The ceiling has to
-            # ~keep cover the cold run, because a leg that times out never saves a cache and so stays
-            # ~keep cold on every retry.
-            # ~keep 135 then proved too tight once `full` gained the candle/ort stack (ner-candle,
-            # ~keep PR #26): the 2026-09-27 cold run burned the whole 135m inside `cargo test` and
-            # ~keep was cancelled before any step could save a cache. 240 covers cold + candle.
-            timeout_minutes: 240
-            debug: "0"
+          # macOS Apple Silicon legal profile build
           - os: macos-latest
-            features: ""
+            features: "legal"
             timeout_minutes: 180
             debug: "1"
-          - os: macos-latest
-            features: "full"
-            # ~keep Same cold-cache budget as the Linux `full` leg above (including the candle note:
-            # ~keep macOS cold + candle also blew 135m, PR #26).
-            timeout_minutes: 240
-            debug: "0"
-            # ~keep Four Fjall-backed integration tests intermittently die on this leg at
-            # ~keep `Store::open(...).unwrap()` with `Index(Fjall(Storage(Io(Os { code: 5,
-            # ~keep kind: InputOutputError ...`))))` when their fixtures open several fresh indexes
-            # ~keep concurrently under the heavy `full` stack. The identical tests pass on the
-            # ~keep Linux `full` leg and both macOS ARM legs, and Fjall documents a transient EIO as
-            # ~keep a restart-and-recover condition, not a corrupt index. Skip ONLY these four test
-            # ~keep names here: the other two `scan_pruning_smoke` tests, every other test binary,
-            # ~keep compilation and clippy all still run. Never add this to another leg.
-            skip_args: "--skip a_failed_policy_purge_is_not_recorded_and_is_retried --skip candidate_cap_of_zero_is_unlimited --skip candidate_cap_aborts_the_scan_before_any_write --skip exactly_max_candidates_is_not_a_breach"
-          # macos-latest is the ARM64 coverage leg. Intel macOS cannot use ort-sys's static runtime
-          # artifact, so keep a native x86_64 leg on the dynamic profile used by publish.yaml.
+          # macOS Intel legal profile build
           - os: macos-15-intel
             features: "intel-macos"
             timeout_minutes: 240
             debug: "1"
             handshake_timeout_secs: "120"
-            # ~keep The legacy Intel runner cannot meet two hard-coded test bounds even with the
-            # ~keep 120 s handshake timeout: `parallel_memory_put_and_search` exceeds its 120 s
-            # ~keep JoinSet bound (146 s observed), and the daemon test's `status` request hits the
-            # ~keep 10 s `BASEMIND_COMMS_REQUEST_TIMEOUT_SECS` default ("Unresponsive { secs: 10 }").
-            # ~keep Both pass on Linux and Apple Silicon. Skip ONLY these two test names here;
-            # ~keep compilation, clippy, and every other test on this leg still run.
-            skip_args: "--skip parallel_memory_put_and_search --skip hosted_keyword_search_reads_the_daemon_index_without_self_forwarding"
-          - os: windows-latest
-            features: "comms shells"
-            timeout_minutes: 180
+            features: "legal"
+            timeout_minutes: 240
             debug: "1"
-          # ~keep The hacienda-legal focus release (documents + memory + ner-candle +
-          # ~keep graphrag, no comms/shells/crawl/code-intel) gets its own legs so the
-          # ~keep feature combination is compiled and tested on every push — `full` does
-          # ~keep NOT include graphrag, so without these legs nothing in CI ever builds it.
-          # ~keep Same cold-cache budget class as `full` (candle + lancedb + arrow stack).
-          - os: ubuntu-latest
-            features: "hacienda-legal"
-            timeout_minutes: 240
-            debug: "0"
-          - os: macos-latest
-            features: "hacienda-legal"
-            timeout_minutes: 240
+            handshake_timeout_secs: "120"
+          # Windows legal profile build
+          - os: windows-latest
+            features: "legal"
+            timeout_minutes: 180
             debug: "1"
     steps:
       - uses: actions/checkout@v4
@@ -132,20 +85,17 @@ jobs:
       # ~keep The `full` build is disk-heavy; reclaim space up front on the legs that build it so the
       # ~keep debug + release target dirs and the downloaded ONNX models don't hit ENOSPC.
       - name: Free disk space (Linux)
-        if: runner.os == 'Linux' && (matrix.features == 'full' || matrix.features == 'hacienda-legal')
+        if: runner.os == 'Linux' && (matrix.features == 'full')
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android \
             /opt/hostedtoolcache/CodeQL /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
-          # ~keep The list above still left the leg short by a few GB (chronic ENOSPC mid-`cargo test`).
-          # ~keep None of the toolchains below are used by this job: it needs rustup, the apt system
-          # ~keep deps installed in the next step, and nothing else.
           sudo rm -rf /usr/local/.ghcup /usr/share/swift /usr/lib/jvm \
             /usr/local/share/powershell /usr/share/miniconda /opt/az || true
           sudo apt-get clean || true
           sudo docker image prune --all --force || true
           df -h /
       - name: Free disk space (macOS)
-        if: runner.os == 'macOS' && (matrix.features == 'full' || matrix.features == 'intel-macos' || matrix.features == 'hacienda-legal')
+        if: runner.os == 'macOS' && (matrix.features == 'full')
         run: |
           sudo rm -rf ~/Library/Developer/CoreSimulator/Caches/* || true
           sudo rm -rf /Library/Developer/CoreSimulator/Profiles/Runtimes/* || true
@@ -156,7 +106,7 @@ jobs:
           components: rustfmt, clippy
 
       - name: Install system dependencies
-        if: matrix.features == 'full' || matrix.features == 'intel-macos' || matrix.features == 'hacienda-legal'
+        if: matrix.features == 'full' || matrix.features == 'intel-macos'
         uses: ./.github/actions/install-system-deps
 
       - name: Install Intel ONNX Runtime
@@ -203,53 +153,6 @@ jobs:
           file "$dylib" | grep -q 'x86_64'
           echo "ORT_DYLIB_PATH=$dylib" >> "$GITHUB_ENV"
 
-      - name: Install protoc (Linux, default-features)
-        if: runner.os == 'Linux' && matrix.features == ''
-        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
-      - name: Install protoc (macOS, default-features)
-        if: runner.os == 'macOS' && matrix.features == ''
-        run: brew install protobuf
-
-      # ~keep mold and sccache were both tried here and both removed again on 2026-10-10.
-      # ~keep mold (2.30.0, via apt) installed and exported `-C link-arg=-fuse-ld=mold`, and the
-      # ~keep `full` leg then failed with `could not find native static library 'onnxruntime'` from
-      # ~keep `ort-sys`. Whatever the mechanism — `ort` resolves ONNX Runtime through its build
-      # ~keep script, and forcing the linker changed the result — a faster linker is not worth a
-      # ~keep broken `full` leg, and it was not reproducible locally to explain first.
-      # ~keep sccache: `mozilla-actions/sccache-action@v0.0.9` does not accept `rustc-wrapper` or
-      # ~keep `cache-size`; the real inputs are `version`, `token`, `disable_annotations`. The
-      # ~keep action warned and ignored both, so `RUSTC_WRAPPER` was never set and sccache served
-      # ~keep zero compilations — it was inert while appearing configured. Reinstating it means
-      # ~keep pinning the action version and verifying `RUSTC_WRAPPER` reaches the env, not just
-      # ~keep that the step is present.
-
-      - name: Cache Rust and ORT (Linux/macOS)
-        if: runner.os != 'Windows'
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          # ~keep v3 invalidates the pre-existing target cache, whose ort-sys build-script output
-          # points at a runtime archive that was never cached by the old, incorrect path below.
-          key: ${{ matrix.os }}-${{ matrix.features }}-ort-v3-${{ hashFiles('**/Cargo.lock') }}
-          # ~keep ort-sys stores its downloaded static ONNX Runtime archive outside CARGO_HOME at
-          # ~/.cache/ort.pyke.io/dfbin/<target>/<hash> on Linux and
-          # ~/Library/Caches/ort.pyke.io/dfbin/<target>/<hash> on macOS.
-          # ~keep Caching target/ without this directory lets clippy pass (it does not link a final
-          # ~keep binary) and then makes cargo test fail when the cached build script points at the
-          # ~keep missing libonnxruntime.a.
-          cache-directories: ${{ runner.os == 'Linux' && '~/.cache/ort.pyke.io' || '~/Library/Caches/ort.pyke.io' }}
-          # ~keep Without this the leg has a doom loop. rust-cache does not save when a job fails or
-          # ~keep is cancelled, so a leg that exceeds its timeout leaves no cache behind — and the
-          # ~keep retry, being cold, is the run most likely to exceed the timeout again. Observed on
-          # ~keep 2026-10-09: `ubuntu-latest / full` cancelled at exactly 240m, then re-ran cold.
-          cache-on-failure: true
-
-      - name: Cache Rust (Windows)
-        if: runner.os == 'Windows'
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          key: ${{ matrix.os }}-${{ matrix.features }}-ort-v3-${{ hashFiles('**/Cargo.lock') }}
-          cache-on-failure: true
-
       - name: cargo fmt
         run: cargo fmt --all --check
 
@@ -259,7 +162,8 @@ jobs:
       # ~keep `--no-fail-fast`: plain `cargo test` stops at the first failing test BINARY, so a leg
       # ~keep reports one target's failures and hides every straggler behind it. A cross-cutting
       # ~keep change leaves failures in several binaries at once, and discovering them one CI
-      # ~keep round-trip at a time costs an afternoon per release.
+      # ~break introduced in a PR is caught on merge instead, which is a round-trip, not a
+      # ~keep release.
       # ~keep `matrix.skip_args` is empty on every other leg, so the `--` tail is harmless there:
       # ~keep all tests still run on Linux, Windows and macOS ARM. Only the two runner-specific
       # ~keep legs above use it, and only for the exact test names recorded in their comments.
@@ -270,10 +174,9 @@ jobs:
       # ~keep The debug test artifacts are dead weight once `cargo test` has passed, and with the
       # ~keep `full` feature set they plus the release build overflow the macOS runner's disk.
       - name: Reclaim debug artifacts (macOS full)
-        if: runner.os == 'macOS' && (matrix.features == 'full' || matrix.features == 'intel-macos' || matrix.features == 'hacienda-legal')
-        run: |
-          rm -rf target/debug
-          df -h /
+        if: runner.os == 'macOS' && matrix.features == 'full'
+        run: rm -rf target/debug
+        df -h /
 
       # ~keep 23 minutes of a 73-minute leg — 32% — and it is the largest single cost in CI.
       # ~keep A release profile is a different fingerprint from everything above it, so this does
@@ -283,7 +186,7 @@ jobs:
       # ~keep late to fix.
       # ~keep So it runs on pushes to main and not on pull requests: PR latency drops by ~23m,
       # ~keep and the release commit itself is still checked before anything is tagged. A release-only
-      # ~keep break introduced in a PR is caught on merge instead, which is a round-trip, not a
+      # ~break introduced in a PR is caught on merge instead, which is a round-trip, not a
       # ~keep release.
       - name: cargo build --release
         if: github.event_name == 'push'
@@ -346,7 +249,7 @@ jobs:
             {
               echo "use std::collections::HashMap;"
               for i in $(seq 0 60); do
-                printf 'pub fn module_%s_item_%s(a: u64, b: &str) -> HashMap<String, usize> { let _ = b; HashMap::new() }\n' "$f" "$i"
+                printf 'pub fn module_%s_item_s(a: u64, b: &str) -> HashMap<String, usize> { let _ = b; HashMap::new() }\n' "$f" "$i"
               done
             } > "src/module_$f.rs"
           done

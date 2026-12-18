@@ -22,6 +22,7 @@ pub enum EvalMode {
     Dependents,
     GitSearch,
     Docs,
+    Memory,
 }
 
 impl EvalMode {
@@ -38,6 +39,7 @@ impl EvalMode {
             Self::Dependents => "code:dependents",
             Self::GitSearch => "git:search",
             Self::Docs => "memory:documents",
+            Self::Memory => "memory",
         }
     }
 
@@ -52,6 +54,7 @@ impl EvalMode {
             Self::Dependents => "dependents",
             Self::GitSearch => "git_search",
             Self::Docs => "docs",
+            Self::Memory => "memory",
         }
     }
 }

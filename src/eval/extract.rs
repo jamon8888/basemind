@@ -72,6 +72,7 @@ pub fn extract_items(mode: EvalMode, args: &Value, body: &Value) -> Vec<Item> {
             .filter_map(|c| s(c, "sha"))
             .map(|sha| Item { path: sha, line: None })
             .collect(),
+        EvalMode::Memory => located(array(body, "results"), |e| u(e, "line")),
     }
 }
 
