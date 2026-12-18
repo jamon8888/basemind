@@ -15,11 +15,11 @@ on:
       version:
         description: Version to stamp on the asset set (must match Cargo.toml)
         required: true
-        default: "0.40.1-rc.14"
+        default: "0.40.2"
       source_ref:
         description: Git ref to build (defaults to the merged main commit whose Cargo.toml version matches the version input)
         required: false
-        # Must carry Cargo.toml version 0.40.1-rc.14, matching the `version` default above.
+        # Must carry a Cargo.toml version matching the `version` default above.
         default: "e63335311c04f72a37a785b303118c40acdbe475"
   push:
     branches:

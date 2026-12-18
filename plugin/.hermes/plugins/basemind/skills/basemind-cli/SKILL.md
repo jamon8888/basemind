@@ -9,8 +9,8 @@ metadata:
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:448b4f07b653add6bd6f9616036b231b7f4f699a01c0314ef55314721e5451d1
-Source-Hash: blake3:eed537d474220e1c40274f69cc4caca3f53a91b39f1b2d040860c8104099b74c
+Content-Hash: blake3:6218a8718ded8471d2ae4e6fa452a1baa2cebf40a3a0dbc7332464f4c05772e3
+Source-Hash: blake3:91337ac9b4c59ca167d3873665ca266b6f9646a484d7ee259a922071648e062a
 Schema-Version: v1
 -->
 
@@ -85,7 +85,7 @@ command covers the question.
 | "Where's the churn?" | `basemind git churn [--window N --top-k K]` | CLI only. |
 | "Commits whose paths match a regex?" | `basemind git by-path "regex"` | CLI only. |
 | "What's indexed? What's HEAD / branch?" | `basemind status` | File count, languages, cache dir, branch, HEAD. `admin repo` prints the same. |
-| "Search markdown / config / PDFs?" | `basemind docs search "query" [--mime-type --keywords --entity --scope --limit --max-tokens --format toon]` | Needs `documents` feature. `basemind memory documents` stays as an alias. |
+| "Search markdown / config / PDFs?" | `basemind docs search "query" [--mime-type --keywords --entity --scope]` | Needs `documents` feature. |
 | "Recall something stored earlier?" | `basemind memory search "q"` / `get "key"` / `list [--prefix P --tag T]` | By meaning / one note / a listing. |
 | "Remember this for future sessions?" | `basemind memory put "key" "value" [--tag T]` | Delete with `memory delete "key"` (CLI only). |
 | "Cache size?" | `basemind cache stats` | On-disk size + orphan accounting. CLI only, like the other cache commands. |
@@ -202,7 +202,7 @@ stops a scan cleanly: work already committed is kept.
   the hits it proves `resolved`, or reports why it cannot (no resolution for the language, or no
   resolution facts for the file). `callers`, `read --symbol`, `git blame --symbol` and
   `git log --symbol` take `--line` to pick one of several same-named definitions.
-- `outline` on a markdown/config/data file reports that it is a document; call `docs_search` (CLI: `basemind docs search`), or the `memory documents` alias on older builds.
+- `outline` on a markdown/config/data file reports that it is a document; call `docs_search` (CLI: `basemind docs search`).
 - An unknown flag is a usage error (exit 2). `--format toon`, `--l2`, `--path-contains`,
   `--no-context` and `--line-start` / `--line-end` no longer exist.
 - Git commands require basemind to be running inside a git repository.

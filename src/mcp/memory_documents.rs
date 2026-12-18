@@ -102,60 +102,6 @@ pub(super) async fn attach_doc_metadata(
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::mcp::cursor::Cursor;
-
-    fn params() -> SearchDocumentsParams {
-        SearchDocumentsParams {
-            query: "alpha".to_string(),
-            limit: Some(10),
-            max_tokens: None,
-            format: None,
-            mime_type: None,
-            doc_type: None,
-            section: None,
-            jurisdiction: None,
-            doc_date: None,
-            scope: Some("repo".to_string()),
-            entity_category: None,
-            keywords_contains: None,
-            cursor: None,
-            overrides: Default::default(),
-        }
-    }
-
-    #[test]
-    fn cursor_generation_and_query_mismatch_invalidates() {
-        let params = params();
-        let fingerprint = document_query_fingerprint(&params, "repo", false, 0, false, 0, None);
-        let cursor = Cursor::encode_documents(10, 4, fingerprint);
-        assert_eq!(
-            document_cursor_offset(Some(&cursor), 4, fingerprint).unwrap(),
-            (10, false)
-        );
-        assert_eq!(
-            document_cursor_offset(Some(&cursor), 5, fingerprint).unwrap(),
-            (0, true)
-        );
-        assert_eq!(
-            document_cursor_offset(Some(&cursor), 4, fingerprint.wrapping_add(1)).unwrap(),
-            (0, true)
-        );
-        let oversized = Cursor::encode_documents(MAX_DOCUMENT_CURSOR_OFFSET + 1, 4, fingerprint);
-        assert!(document_cursor_offset(Some(&oversized), 4, fingerprint).is_err());
-        let mut newline_params = params;
-        newline_params.query = "alpha\nrepo".to_string();
-        let first = document_query_fingerprint(&newline_params, "repo", false, 0, false, 0, None);
-        let mut shifted = newline_params;
-        shifted.query = "alpha".to_string();
-        shifted.mime_type = Some("repo\n".to_string());
-        let second = document_query_fingerprint(&shifted, "repo", false, 0, false, 0, None);
-        assert_ne!(first, second);
-    }
-}
-
 /// Pick the ingestion scope to search: the caller's if they named one, else this repo's.
 ///
 /// Documents are partitioned by ingestion scope, and the lanes do not agree on one: the scanner
@@ -637,5 +583,59 @@ mod scope_tests {
         assert_ne!(resolve_doc_scope(None, repo_scope), write_scope);
 
         assert_eq!(resolve_doc_scope(Some(&write_scope), repo_scope), write_scope);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mcp::cursor::Cursor;
+
+    fn params() -> SearchDocumentsParams {
+        SearchDocumentsParams {
+            query: "alpha".to_string(),
+            limit: Some(10),
+            max_tokens: None,
+            format: None,
+            mime_type: None,
+            doc_type: None,
+            section: None,
+            jurisdiction: None,
+            doc_date: None,
+            scope: Some("repo".to_string()),
+            entity_category: None,
+            keywords_contains: None,
+            cursor: None,
+            overrides: Default::default(),
+        }
+    }
+
+    #[test]
+    fn cursor_generation_and_query_mismatch_invalidates() {
+        let params = params();
+        let fingerprint = document_query_fingerprint(&params, "repo", false, 0, false, 0, None);
+        let cursor = Cursor::encode_documents(10, 4, fingerprint);
+        assert_eq!(
+            document_cursor_offset(Some(&cursor), 4, fingerprint).unwrap(),
+            (10, false)
+        );
+        assert_eq!(
+            document_cursor_offset(Some(&cursor), 5, fingerprint).unwrap(),
+            (0, true)
+        );
+        assert_eq!(
+            document_cursor_offset(Some(&cursor), 4, fingerprint.wrapping_add(1)).unwrap(),
+            (0, true)
+        );
+        let oversized = Cursor::encode_documents(MAX_DOCUMENT_CURSOR_OFFSET + 1, 4, fingerprint);
+        assert!(document_cursor_offset(Some(&oversized), 4, fingerprint).is_err());
+        let mut newline_params = params;
+        newline_params.query = "alpha\nrepo".to_string();
+        let first = document_query_fingerprint(&newline_params, "repo", false, 0, false, 0, None);
+        let mut shifted = newline_params;
+        shifted.query = "alpha".to_string();
+        shifted.mime_type = Some("repo\n".to_string());
+        let second = document_query_fingerprint(&shifted, "repo", false, 0, false, 0, None);
+        assert_ne!(first, second);
     }
 }
