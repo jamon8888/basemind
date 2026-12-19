@@ -1,13 +1,6 @@
 # License: MIT OR Apache-2.0 (see LICENSE-MIT / LICENSE-APACHE — upstream copyright retained).
 [package]
-include = [
-    "/Cargo.toml",
-    "/Cargo.lock",
-    "/src/**",
-    "/README.md",
-    "/LICENSE-MIT",
-    "/LICENSE-APACHE",
-]
+include = ["/Cargo.toml", "/Cargo.lock", "/src/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
 name = "basemind-tree-sitter-graph"
 version = "0.12.1"
 description = "Construct graphs from parsed source code (maintained basemind fork, tree-sitter 0.27 port)"
