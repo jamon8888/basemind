@@ -265,9 +265,7 @@ fn intel_release_uses_a_pinned_current_installer_only_for_intel() {
     let installer_commit = "dd32cbcc37df577fadf7e14f3484e1a7bce873de";
 
     assert!(
-        intel.contains(
-            "if: matrix.triple == 'x86_64-apple-darwin'\n        uses: actions/checkout@"
-        ),
+        intel.contains("if: matrix.triple == 'x86_64-apple-darwin'\n        uses: actions/checkout@"),
         "only the Intel matrix leg may fetch the newer dependency installer"
     );
     assert!(
