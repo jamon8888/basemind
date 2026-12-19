@@ -5,7 +5,7 @@ version = 1
 ai_rulez_version = '5.12.1'
 scope = 'all'
 outputs_pinned = true
-tree = 'sha256:65e5f793931309ad1d11bc2735d3fefa5672b472aeebb34f274d4ca0a4dec91e'
+tree = 'sha256:9f850e6d48a9068a4a8a79ab1af71e388b6753a5c1b11f62d23467e48c4b8f75'
 
 [[served]]
 name = 'adr-workflow'
@@ -269,7 +269,7 @@ digest = 'sha256:c60a65b032398ee73f46e862fcc1f102d74b3f13b4ae72854b7dbdb713b5915
 kind = 'rule'
 id = 'basemind-usage'
 path = 'rules/basemind-usage.md'
-digest = 'sha256:9a5d5d9c5772f9f7c847931b145d24a96babb7bf2055fe01dbe788ea54e2cdcf'
+digest = 'sha256:516511e545f56db1384f9342c6e95b79359c45df92d89b75b81234552378e609'
 
 [[item]]
 kind = 'rule'
@@ -528,7 +528,7 @@ digest = 'sha256:42c0e94e5af50f667b5bef7edc89db3007e3787fcba4e7a35028b8adfa913df
 
 [[output]]
 path = '.claude/rules/basemind-usage.md'
-digest = 'sha256:b16eccbbf171f577ef2af0d9831f1c1b61b35042e4f8d2df185fb702218d7a72'
+digest = 'sha256:d6e737bd0238ef6fcfcbf6dfd6f9cb7d69e0ab9c733e1682a7b60ad73d7f81b1'
 
 [[output]]
 path = '.claude/rules/branch-hygiene.md'
