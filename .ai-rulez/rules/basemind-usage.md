@@ -46,6 +46,6 @@ document tier (search them with `docs_search`; `code` modes `files` and `find` l
 
 ### Setup & maintenance
 
-- Install the basemind Claude Code plugin from its marketplace (`/plugin marketplace add jamon8888/basemind`, then install `basemind`).
+- Install the basemind Claude Code plugin from its marketplace (`/plugin marketplace add jamon8888/hacienda-intelligence`, then install `basemind`).
 - Keep basemind current: enable plugin auto-update, or update the binary regularly so the index format and tools stay in sync.
 - Re-run `basemind init` (or `/bm-init`) after enabling new capabilities to refresh this block.

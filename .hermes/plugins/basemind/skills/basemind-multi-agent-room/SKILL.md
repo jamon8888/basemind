@@ -4,13 +4,13 @@ name: basemind-multi-agent-room
 license: MIT
 metadata:
     author: Goldziher
-    repository: https://github.com/jamon8888/basemind
+    repository: https://github.com/jamon8888/hacienda-intelligence
 ---
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:475110c1185bb8eaa7150b2025a162a8e3f989552545737783da171303b2a448
-Source-Hash: blake3:181dbc012a20d16599d4a1d03503ab8708a23d2fedd59ac6ac471658c8d49fd2
+Content-Hash: blake3:8b3926216664f5ea68dacf4f1936ad005488810da9c2bbc3a9a2b91e4dfdff95
+Source-Hash: blake3:615e4afd5df399220a161e01d0860632e91a8f5e3d57fcabfaa3b2be76023715
 Schema-Version: v1
 -->
 

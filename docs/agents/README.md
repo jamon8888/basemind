@@ -3,8 +3,7 @@
 This guide maps the implementation for agents developing Basemind. Start from
 [`AGENTS.md`](../../AGENTS.md) in Codex or [`CLAUDE.md`](../../CLAUDE.md) in Claude
 Code. Both lead here. Product usage is documented in the root
-[`README.md`](../../README.md), [`skills/`](../../skills/), and the
-[`website/`](../../website/src/content/docs/).
+[`README.md`](../../README.md) and [`skills/`](../../skills/).
 
 ## Read by task
 

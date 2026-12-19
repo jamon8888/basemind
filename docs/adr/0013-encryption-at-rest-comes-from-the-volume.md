@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-06
-- **Accepted:** 2026-10-06, via wayfinder ticket jamon8888/basemind#45
+- **Accepted:** 2026-10-06, via wayfinder ticket jamon8888/hacienda-intelligence#45
 - **Deciders:** jamon8888 (proposer and decider)
 - **Related:** ADR-0012 (multi-lane document retrieval), and the `[pii]` series #4–#12
 

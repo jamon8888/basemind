@@ -35,9 +35,6 @@ exclude = [
   "docs/specs/**",
   "target/**",
   "vendor/**",
-  "website/dist/**",
-  "website/node_modules/**",
-  "website/.astro/**",
   "schema/basemind-config-v1.schema.json",
   "crates/*-ffi/include/*.h",
   "packages/go/include/*.h",
@@ -54,7 +51,6 @@ disable = ["MD025", "MD013", "MD024", "MD033", "MD036", "MD041"]
 # MADR31 wants `*` bullets, which `poly fmt` rewrites to `-`; poly before 0.34 has it on by default.
 [lint.markdown.adrlint]
 enabled = true
-start = 0
 ignore = ["MADR01c", "MADR01d", "MADR06", "MADR31"]
 
 # The quality tier's budgets are tuned to this repo's reality: the MCP/CLI

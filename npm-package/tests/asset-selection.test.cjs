@@ -92,20 +92,23 @@ test("checksums file distinguishes the two profiles at one version", () => {
   assert.equal(installer.expectedDigest(sums, "basemind-hacienda-legal-aarch64-apple-darwin.tar.gz"), null);
 });
 
-// jamon8888/basemind is the canonical release source: the repository's upstream
+// jamon8888/hacienda-intelligence is the canonical release source: the repository's origin
 // remote, Cargo/pyproject metadata, plugin launcher and Homebrew tap all name it.
 // Pin the wrapper to it so a regression to the fork's host is an explicit change.
-test("release URL uses the canonical jamon8888 repo", () => {
+test("release URL uses the renamed hacienda-intelligence repository", () => {
   withPlatform("Linux", "x64", () => {
     withProfile("full", () => {
       const assets = installer.getReleaseAssets();
-      assert.match(assets.archiveUrl, /^https:\/\/github\.com\/jamon8888\/basemind\/releases\/download\//u);
-      assert.match(assets.releaseUrl, /^https:\/\/github\.com\/jamon8888\/basemind\/releases\/tag\//u);
+      assert.match(
+        assets.archiveUrl,
+        /^https:\/\/github\.com\/jamon8888\/hacienda-intelligence\/releases\/download\//u,
+      );
+      assert.match(assets.releaseUrl, /^https:\/\/github\.com\/jamon8888\/hacienda-intelligence\/releases\/tag\//u);
     });
   });
 });
 
-test("wrapper source contains no legacy jamon8888 release URL", () => {
+test("wrapper source contains the renamed jamon8888 release URL", () => {
   const source = require("node:fs").readFileSync(require.resolve("../install.js"), "utf8");
-  assert.doesNotMatch(source, /jamon8888\/basemind\/releases/u);
+  assert.match(source, /jamon8888\/hacienda-intelligence\/releases/u);
 });

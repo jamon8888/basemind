@@ -1,6 +1,6 @@
 # AI-RULEZ :: GENERATED FILE — DO NOT EDIT
 # Content-Hash: blake3:4c1969750198212dd4ed1e0a622dc1f1b92485199418bc5750f8110bfc2dcf10
-# Source-Hash: blake3:181dbc012a20d16599d4a1d03503ab8708a23d2fedd59ac6ac471658c8d49fd2
+# Source-Hash: blake3:615e4afd5df399220a161e01d0860632e91a8f5e3d57fcabfaa3b2be76023715
 # Schema-Version: v1
 
 """Hermes Agent plugin registration for basemind.

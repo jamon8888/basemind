@@ -71,7 +71,7 @@
     "assets/",
     "scripts/"
   ],
-  "homepage": "https://github.com/jamon8888/basemind",
+  "homepage": "https://github.com/jamon8888/hacienda-intelligence",
   "keywords": [
     "agent-context",
     "code-map",
@@ -107,7 +107,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/jamon8888/basemind"
+    "url": "https://github.com/jamon8888/hacienda-intelligence"
   },
   "type": "module",
   "version": "0.40.2"

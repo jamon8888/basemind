@@ -14,7 +14,7 @@ x-ai-rulez:
     license: MIT
     metadata:
       author: Goldziher
-      repository: https://github.com/jamon8888/basemind
+      repository: https://github.com/jamon8888/hacienda-intelligence
 ---
 
 # basemind-git-history — git history over the index
