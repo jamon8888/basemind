@@ -259,6 +259,31 @@ fn every_feature_variant_is_a_required_matrix_leg() {
 }
 
 #[test]
+fn intel_release_uses_a_pinned_current_installer_only_for_intel() {
+    let workflow = workflow();
+    let intel = job_block(&workflow, "build-binaries");
+    let installer_commit = "dd32cbcc37df577fadf7e14f3484e1a7bce873de";
+
+    assert!(
+        intel.contains("if: matrix.triple == 'x86_64-apple-darwin'"),
+        "only the Intel matrix leg may fetch the newer dependency installer"
+    );
+    assert!(
+        intel.contains(&format!("ref: {installer_commit}\n          path: current-workflow")),
+        "all Intel matrix legs must use the same reviewed installer commit"
+    );
+    assert!(
+        intel.contains("uses: ./current-workflow/.github/actions/install-system-deps"),
+        "Intel must use the dependency installer checked out at the pinned commit"
+    );
+    assert!(
+        intel.contains("if: matrix.triple != 'x86_64-apple-darwin'")
+            && intel.contains("uses: ./.github/actions/install-system-deps"),
+        "non-Intel targets must keep using their tag-local installer"
+    );
+}
+
+#[test]
 fn macos_silicon_variants_share_one_runner() {
     let workflow = workflow();
     let silicon = job_block(&workflow, "build-macos-silicon-binaries");
