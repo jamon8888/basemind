@@ -1,36 +1,36 @@
 
 [package]
 include = [
-  "/Cargo.toml",
-  "/Cargo.lock",
-  "/src/**",
-  "/README.md",
-  "/LICENSE",
-  "/ATTRIBUTIONS.md",
-  "/build.rs",
-  "/schema/basemind-config-v1.schema.json",
-  "!/src/scanner_filter_tests.rs",
-  "!/src/watcher_tests.rs",
-  "!/src/scanner_docs_security_tests.rs",
-  "!/src/scanner_docs_tests.rs",
-  "!/src/store_blob_tests.rs",
-  "!/src/store_gc_tier_tests.rs",
-  "!/src/comms/client_tests.rs",
-  "!/src/comms/store_tests.rs",
-  "!/src/comms/workspace_pool_tests.rs",
-  "!/src/comms/daemon_tests.rs",
-  "!/src/comms/daemon_forward_tests.rs",
-  "!/src/lance/tests.rs",
-  "!/src/mcp/helpers_calls_scan_tests.rs",
-  "!/src/mcp/helpers_governance/tests.rs",
-  "!/src/mcp/codegraph_tests.rs",
-  "!/src/mcp/index_route_tests.rs",
-  "!/src/mcp/lazy_cache_tests.rs",
-  "!/src/mcp/find_files_tests.rs",
-  "!/src/mcp/map_cache_budget_tests.rs",
-  "!/src/mcp/term_index_tests.rs",
-  "!/src/registry/tests.rs",
-  "!/src/index/writer_tests.rs",
+    "/Cargo.toml",
+    "/Cargo.lock",
+    "/src/**",
+    "/README.md",
+    "/LICENSE",
+    "/ATTRIBUTIONS.md",
+    "/build.rs",
+    "/schema/basemind-config-v1.schema.json",
+    "!/src/scanner_filter_tests.rs",
+    "!/src/watcher_tests.rs",
+    "!/src/scanner_docs_security_tests.rs",
+    "!/src/scanner_docs_tests.rs",
+    "!/src/store_blob_tests.rs",
+    "!/src/store_gc_tier_tests.rs",
+    "!/src/comms/client_tests.rs",
+    "!/src/comms/store_tests.rs",
+    "!/src/comms/workspace_pool_tests.rs",
+    "!/src/comms/daemon_tests.rs",
+    "!/src/comms/daemon_forward_tests.rs",
+    "!/src/lance/tests.rs",
+    "!/src/mcp/helpers_calls_scan_tests.rs",
+    "!/src/mcp/helpers_governance/tests.rs",
+    "!/src/mcp/codegraph_tests.rs",
+    "!/src/mcp/index_route_tests.rs",
+    "!/src/mcp/lazy_cache_tests.rs",
+    "!/src/mcp/find_files_tests.rs",
+    "!/src/mcp/map_cache_budget_tests.rs",
+    "!/src/mcp/term_index_tests.rs",
+    "!/src/registry/tests.rs",
+    "!/src/index/writer_tests.rs",
 ]
 name = "basemind"
 version = "0.40.2"
@@ -50,7 +50,12 @@ categories = ["command-line-utilities", "development-tools"]
 # dependency's comment), so machete's unused-dependency scan must skip it.
 ignored = ["serde_toon_format", "rustix"]
 [workspace]
-members = ["crates/lsp-positions", "crates/stack-graphs", "crates/tree-sitter-graph", "crates/tree-sitter-stack-graphs"]
+members = [
+    "crates/lsp-positions",
+    "crates/stack-graphs",
+    "crates/tree-sitter-graph",
+    "crates/tree-sitter-stack-graphs",
+]
 
 [workspace.lints.clippy]
 all = "warn"
@@ -66,7 +71,13 @@ path = "src/main.rs"
 [features]
 default = []
 
-intelligence = ["dep:xberg", "dep:lancedb", "dep:arrow-array", "dep:arrow-schema", "dep:futures"]
+intelligence = [
+    "dep:xberg",
+    "dep:lancedb",
+    "dep:arrow-array",
+    "dep:arrow-schema",
+    "dep:futures",
+]
 
 # Just the real o200k tokenizer (`xberg::chunking::count_tokens`), used by `basemind admin tokens`
 # and `src/mcp/savings.rs`. `xberg/chunking-tokenizers` is a pure-Rust `tokenizers` crate underneath
@@ -75,55 +86,60 @@ intelligence = ["dep:xberg", "dep:lancedb", "dep:arrow-array", "dep:arrow-schema
 tokenizer = ["dep:xberg", "xberg/chunking-tokenizers"]
 
 documents = [
-  "intelligence",
-  "tokenizer",
-  "xberg/formats",
-  "xberg/analysis",
-  "xberg/embeddings",
-  "xberg/reranker",
-  "xberg/reranker-presets",
-  "xberg/ocr",
-  "xberg/paddle-ocr",
-  "xberg/layout-detection",
-  "xberg/auto-rotate",
-  "xberg/ner-onnx",
-  "xberg/keywords-yake",
-  "xberg/keywords-rake",
-  "xberg/summarization",
-  "xberg/summarization-llm",
-  "xberg/redaction",
-  "xberg/redaction-rehydrate",
-  "xberg/qr-codes",
-  "dep:serde_toon_format",
-  "dep:image",
+    "intelligence",
+    "tokenizer",
+    "xberg/formats",
+    "xberg/analysis",
+    "xberg/embeddings",
+    "xberg/reranker",
+    "xberg/reranker-presets",
+    "xberg/ocr",
+    "xberg/paddle-ocr",
+    "xberg/layout-detection",
+    "xberg/auto-rotate",
+    "xberg/ner-onnx",
+    "xberg/keywords-yake",
+    "xberg/keywords-rake",
+    "xberg/summarization",
+    "xberg/summarization-llm",
+    "xberg/redaction",
+    "xberg/redaction-rehydrate",
+    "xberg/qr-codes",
+    "dep:serde_toon_format",
+    "dep:image",
 ]
 
-code-search = ["intelligence", "xberg/embeddings", "xberg/reranker", "xberg/reranker-presets"]
+code-search = [
+    "intelligence",
+    "xberg/embeddings",
+    "xberg/reranker",
+    "xberg/reranker-presets",
+]
 
 memory = ["intelligence", "xberg/embeddings", "xberg/keywords", "xberg/ner-onnx"]
 
 crawl = ["documents", "dep:crawlberg", "dep:url"]
 
 comms = [
-  "dep:hyper",
-  "dep:hyper-util",
-  "dep:http",
-  "dep:http-body-util",
-  "dep:bytes",
-  "dep:form_urlencoded",
-  "dep:getrandom",
-  "rmcp/transport-streamable-http-server",
+    "dep:hyper",
+    "dep:hyper-util",
+    "dep:http",
+    "dep:http-body-util",
+    "dep:bytes",
+    "dep:form_urlencoded",
+    "dep:getrandom",
+    "rmcp/transport-streamable-http-server",
 ]
 
 shells = ["dep:rmux-sdk", "dep:rmux-server", "dep:rmux-client"]
 
 code-intel-js = [
-  "dep:oxc_allocator",
-  "dep:oxc_parser",
-  "dep:oxc_semantic",
-  "dep:oxc_span",
-  "dep:oxc_syntax",
-  "dep:oxc_resolver",
+    "dep:oxc_allocator",
+    "dep:oxc_parser",
+    "dep:oxc_semantic",
+    "dep:oxc_span",
+    "dep:oxc_syntax",
+    "dep:oxc_resolver",
 ]
 
 code-intel-stack = ["dep:stack-graphs", "dep:tree-sitter-graph", "dep:tree-sitter-stack-graphs"]
@@ -137,7 +153,16 @@ code-intel = ["code-intel-js", "code-intel-stack"]
 # the planner loads the model's own `tokenizer.json` with the same crate.
 ner-candle = ["documents", "xberg/ner-candle-backend", "dep:tokenizers"]
 
-full = ["documents", "memory", "crawl", "comms", "shells", "code-intel", "code-search", "ner-candle"]
+full = [
+    "documents",
+    "memory",
+    "crawl",
+    "comms",
+    "shells",
+    "code-intel",
+    "code-search",
+    "ner-candle",
+]
 
 # Minimal feature set for hacienda integration:
 # - documents: xberg document extraction + redaction (required by ner-candle)
@@ -175,7 +200,13 @@ hacienda-legal = ["documents", "memory", "ner-candle", "graphrag"]
 # (`ner-candle` plus xberg/ner-onnx) and embeddings (`xberg/embeddings`) while
 # adding documents, memory, GraphRAG and OCR.
 legal = ["hacienda-legal"]
-graphrag = ["documents", "dep:lance-graph", "dep:arrow-select", "dep:arrow-ipc", "dep:arrow56"]
+graphrag = [
+    "documents",
+    "dep:lance-graph",
+    "dep:arrow-select",
+    "dep:arrow-ipc",
+    "dep:arrow56",
+]
 test-support = ["dep:tempfile"]
 
 ort-dynamic = ["xberg?/ort-dynamic"]
@@ -225,13 +256,13 @@ hyper = { version = "1", features = ["server", "http1", "http2"], optional = tru
 hyper-util = { version = "0.1", features = ["server-auto", "tokio"], optional = true }
 ignore = "0.4"
 image = { version = "0.25.10", default-features = false, features = [
-  "png",
-  "jpeg",
-  "webp",
-  "bmp",
-  "tiff",
-  "gif",
-  "pnm",
+    "png",
+    "jpeg",
+    "webp",
+    "bmp",
+    "tiff",
+    "gif",
+    "pnm",
 ], optional = true }
 jsonschema = "0.58"
 lance-graph = { version = "0.5.4", optional = true }
@@ -258,11 +289,11 @@ rayon = "1"
 regex = "1.13.1"
 regex-syntax = "0.8"
 rmcp = { version = "3.9", default-features = false, features = [
-  "server",
-  "macros",
-  "schemars",
-  "transport-async-rw",
-  "transport-io",
+    "server",
+    "macros",
+    "schemars",
+    "transport-async-rw",
+    "transport-io",
 ] }
 rmp-serde = "1"
 rmux-client = { version = "0.10", default-features = false, optional = true }
@@ -286,16 +317,16 @@ thiserror = "2"
 # divergent feature resolution.
 tokenizers = { version = "0.23", optional = true, default-features = false, features = ["fancy-regex"] }
 tokio = { version = "1", features = [
-  "rt-multi-thread",
-  "macros",
-  "signal",
-  "sync",
-  "io-util",
-  "io-std",
-  "time",
-  "net",
-  "fs",
-  "process",
+    "rt-multi-thread",
+    "macros",
+    "signal",
+    "sync",
+    "io-util",
+    "io-std",
+    "time",
+    "net",
+    "fs",
+    "process",
 ] }
 tokio-util = { version = "0.7", features = ["codec"] }
 toml = "1.1"
@@ -310,9 +341,6 @@ url = { version = "2", features = ["serde"], optional = true }
 xberg = { version = "1.3.9", default-features = false, features = ["tokio-runtime", "simd-utf8"], optional = true }
 zstd = "0.14.2"
 
-[target.'cfg(target_os = "macos")'.dependencies]
-mach2 = "0.7"
-
 # ONNX Runtime 2.0.0-rc.15 ships no prebuilt x86_64-apple-darwin archive (see
 # ort-sys build/download/dist.tsv). Any ORT-backed feature (documents, memory,
 # legal) would otherwise fail at ort-sys build-script time on Intel macOS because
@@ -324,6 +352,9 @@ mach2 = "0.7"
 # specific, so Linux, Windows and Apple Silicon keep the bundled static runtime.
 [target.'cfg(all(target_os = "macos", target_arch = "x86_64"))'.dependencies]
 xberg = { version = "1.3.9", default-features = false, features = ["ort-dynamic"], optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+mach2 = "0.7"
 
 [build-dependencies]
 sha2 = "0.11"
