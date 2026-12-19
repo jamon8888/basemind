@@ -92,8 +92,35 @@ runs:
         # source below, against the deployment target we ship, exactly as the Linux branch does.
         # These packages are required by the source build and by the feature test binaries.
         # Failing here is more useful than deferring the error to cargo test.
-        brew install cmake tesseract tesseract-lang libmagic pkg-config protobuf \
-          libde265 x265 aom
+        #
+        # On macos-15-intel (Tier 3), Homebrew 4.4+ has strict locking that causes
+        # "Errno::EEXIST: File exists @ dir_s_mkdir - /usr/local/var/homebrew/locks"
+        # when multiple formulae are installed in one command. Install sequentially with retry.
+        brew_packages=(
+          cmake
+          tesseract
+          tesseract-lang
+          libmagic
+          pkg-config
+          protobuf
+          libde265
+          x265
+          aom
+        )
+        for pkg in "${brew_packages[@]}"; do
+          for attempt in 1 2 3; do
+            echo "Installing $pkg (attempt $attempt/3)..."
+            if brew install "$pkg"; then
+              break
+            fi
+            if [[ $attempt -eq 3 ]]; then
+              echo "::error::Failed to install $pkg after 3 attempts"
+              exit 1
+            fi
+            echo "Retrying in 10s..."
+            sleep 10
+          done
+        done
 
         echo "::group::Building libheif from source (1.23.0)"
 
