@@ -1,14 +1,5 @@
 {
-  "exclude": [
-    "target/**",
-    "node_modules/**",
-    "dist/**",
-    "website/**",
-    "Cargo.lock",
-    "CHANGELOG.md",
-    ".opencodereview/**",
-    "docs/**"
-  ],
+  "exclude": ["target/**", "node_modules/**", "dist/**", "Cargo.lock", "CHANGELOG.md", ".opencodereview/**", "docs/**"],
   "rules": [
     {
       "path": "src/pii.rs",

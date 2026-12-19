@@ -9,15 +9,15 @@
     "rag",
     "tree-sitter"
   ],
-  "homepage": "https://github.com/jamon8888/basemind",
+  "homepage": "https://github.com/jamon8888/hacienda-intelligence",
   "bugs": {
-    "url": "https://github.com/jamon8888/basemind/issues"
+    "url": "https://github.com/jamon8888/hacienda-intelligence/issues"
   },
   "license": "MIT",
   "author": "Jamin Rubio",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jamon8888/basemind.git"
+    "url": "git+https://github.com/jamon8888/hacienda-intelligence.git"
   },
   "bin": {
     "basemind": "bin/basemind.js",

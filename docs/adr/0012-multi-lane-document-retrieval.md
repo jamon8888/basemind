@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-06
-- **Accepted:** 2026-10-06, via wayfinder ticket jamon8888/basemind#36
+- **Accepted:** 2026-10-06, via wayfinder ticket jamon8888/hacienda-intelligence#36
 - **Deciders:** jamon8888 (proposer and decider)
 - **Related:** ADR-0008 (documents ↔ code graph), ADR-0011 (MCP tool surface)
 
@@ -17,9 +17,8 @@ store cannot exist at all in an embedding-free deployment:
 - `documents_schema(dim)` declares `embedding` as non-nullable (`src/lance/schema.rs:22-38`), so
   a lexical-only documents table cannot be created.
 - With `[documents] embed = false` no vector rows are written, and the only query path still
-  demands a query vector. `website/src/content/docs/capabilities/document-search.mdx:162` and
-  `website/src/content/docs/reference/configuration.mdx:157` both promise "keyword search" in that
-  mode. No such lane exists — the promise is unimplemented.
+  demands a query vector. The product documentation at the time described "keyword search" in that
+  mode, but no such lane existed — the promise was unimplemented.
 - No FTS index is ever created. `grep` finds no `Index::FTS` / `create_index` call for the
   documents table. LanceDB 0.37.1 (pinned at `Cargo.toml:170`; 0.38.0 does not build without its
   `remote` feature) exposes the machinery in Rust: `Index::FTS(FtsIndexBuilder)`,

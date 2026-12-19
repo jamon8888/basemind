@@ -18,9 +18,8 @@ deployment cannot retrieve documents at all. Concretely, three defects:
 1. **No lexical lane.** `search_documents` is `vector_search` only (`src/lance/mod.rs:315`).
 2. **Embedding is mandatory in practice.** `documents_schema` makes `embedding` non-nullable
    (`src/lance/schema.rs:22-38`) and every query embeds first (`src/mcp/memory.rs:379`), so
-   `[documents] embed = false` yields no retrieval. The published docs claim otherwise
-   (`website/src/content/docs/capabilities/document-search.mdx:162`,
-   `website/src/content/docs/reference/configuration.mdx:157`).
+   `[documents] embed = false` yields no retrieval. The product documentation at the time claimed
+   otherwise.
 3. **Facets are post-filtered in Rust.** `entity_category` / `keywords_contains` filter hits after
    retrieval (`src/mcp/memory.rs:638-710`) because keywords, entities, and summary live in the Fjall
    sidecar, not in the LanceDB row.

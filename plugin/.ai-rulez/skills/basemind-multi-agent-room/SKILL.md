@@ -12,7 +12,7 @@ x-ai-rulez:
     license: MIT
     metadata:
       author: Goldziher
-      repository: https://github.com/jamon8888/basemind
+      repository: https://github.com/jamon8888/hacienda-intelligence
 ---
 
 # Multi-agent thread orchestration

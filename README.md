@@ -6,8 +6,8 @@ coordinate — so they answer from structure and search instead of re-reading fi
 
 ## Current release: v0.40.1
 
-[Download v0.40.1](https://github.com/jamon8888/basemind/releases/tag/v0.40.1) ·
-[Repository](https://github.com/jamon8888/basemind) · [Documentation](https://basemind.ai)
+[Download v0.40.1](https://github.com/jamon8888/hacienda-intelligence/releases/tag/v0.40.1) ·
+[Repository](https://github.com/jamon8888/hacienda-intelligence) · [Documentation](https://basemind.ai)
 
 Published from `main`. This is the latest non-prerelease release; all release
 candidates and drafts were removed. The tag points at the verified build.
@@ -55,7 +55,7 @@ The same capabilities are available over MCP (`basemind serve`) and through the 
 
 ## Install and start
 
-Download an archive from the [release page](https://github.com/jamon8888/basemind/releases/tag/v0.40.1)
+Download an archive from the [release page](https://github.com/jamon8888/hacienda-intelligence/releases/tag/v0.40.1)
 for your OS and CPU, unpack it and put `basemind` on your `PATH`. The plugin
 installers for Claude Code, Codex and the other harnesses are described in the
 [full documentation](https://basemind.ai).

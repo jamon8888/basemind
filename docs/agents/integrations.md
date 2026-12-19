@@ -80,19 +80,9 @@ changes across wrappers rather than assuming the host runs a checkout build.
   `scripts/sync-to-codex-plugin.sh` is a separate external plugin-repository sync
   workflow; use it only for that distribution task.
 
-## Website and documentation
-
-The website is Astro/Starlight. Edit user pages under
-`website/src/content/docs/{start,concepts,capabilities,reference}/`, with styles in
-`website/src/styles/`. Use the pinned package manager in `website/package.json`:
-
-```sh
-cd website
-pnpm install --frozen-lockfile
-pnpm run build
-```
+## Documentation
 
 Root `README.md` is the product overview, `docs/ARCHITECTURE.md` is the engineering
-architecture, and `docs/agents/` is the development navigation guide. Update the
-surface whose audience needs the change; generated skill copies should continue
-to derive from the canonical product skill.
+architecture, and `docs/agents/` is the development navigation guide. Keep public
+usage guidance in maintained Markdown and product skills, generated from their
+canonical sources.

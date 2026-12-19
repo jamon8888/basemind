@@ -13,7 +13,6 @@ modules. [Architecture](../ARCHITECTURE.md) explains the data flows;
 | [`tests/`](../../tests/) | Integration, protocol, CLI, security, resource, upgrade, and parity contracts; synthetic fixtures. |
 | [`benches/`](../../benches/), [`benchmarks/`](../../benchmarks/), [`examples/`](../../examples/) | Criterion benches, retrieval evaluation corpora, benchmark scripts and Rust examples. |
 | [`docs/`](../) | Architecture, ADRs, implementation specs, upgrades, agent guide, demos, and systemd example. |
-| [`website/`](../../website/) | Astro/Starlight user documentation and static website. |
 | [`.ai-rulez/`](../../.ai-rulez/) | Repository rules, contexts, development skills, agent definitions, and generation config. |
 | [`skills/`](../../skills/), [`commands/`](../../commands/), [`hooks/`](../../hooks/) | Canonical product skills, slash-command content, and harness hooks. |
 | [`.claude-plugin/`](../../.claude-plugin/), [`.codex-plugin/`](../../.codex-plugin/), [`.cursor-plugin/`](../../.cursor-plugin/) | Harness-specific plugin metadata and bundled content. |

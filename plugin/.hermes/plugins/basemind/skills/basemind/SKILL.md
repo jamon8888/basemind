@@ -4,13 +4,13 @@ name: basemind
 license: MIT
 metadata:
     author: Goldziher
-    repository: https://github.com/jamon8888/basemind
+    repository: https://github.com/jamon8888/hacienda-intelligence
 ---
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:c13ef1f2824184023d4803461ebceb658788abfcc2d7941ebd0e86c821479017
-Source-Hash: blake3:91337ac9b4c59ca167d3873665ca266b6f9646a484d7ee259a922071648e062a
+Content-Hash: blake3:5818baba748df1381c8547dd289f2da3bec471c31f669ff2051517cbd0cd4b73
+Source-Hash: blake3:7bd4b09ba29669ad3730ba3d456fdea6324b082a4095c80255a329e34db83195
 Schema-Version: v1
 -->
 
