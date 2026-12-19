@@ -41,6 +41,16 @@ fn job_block<'a>(workflow: &'a str, job: &str) -> &'a str {
     rest
 }
 
+fn step_block<'a>(job: &'a str, step: &str) -> &'a str {
+    let marker = format!("      - name: {step}\n");
+    let start = job
+        .find(&marker)
+        .unwrap_or_else(|| panic!("step `{step}` not found in job"));
+    let rest = &job[start..];
+    let end = rest.find("\n      - name:").unwrap_or(rest.len());
+    &rest[..end]
+}
+
 fn assert_gated_on_finalize(workflow: &str, job: &str) {
     let block = job_block(workflow, job);
     assert!(
@@ -255,6 +265,39 @@ fn every_feature_variant_is_a_required_matrix_leg() {
             .any(|line| line.trim_start().starts_with("continue-on-error:")),
         "no required artifact job may set continue-on-error: any failing combination \
          must block promotion and every registry publish"
+    );
+}
+
+#[test]
+fn intel_release_uses_a_pinned_current_installer_only_for_intel() {
+    let workflow = workflow();
+    let intel = job_block(&workflow, "build-binaries");
+    let checkout = step_block(intel, "Checkout current dependency installer");
+    let intel_installer = step_block(intel, "Install system dependencies (current Intel installer)");
+    let other_installers = step_block(intel, "Install system dependencies");
+    let installer_commit = "dd32cbcc37df577fadf7e14f3484e1a7bce873de";
+
+    assert!(
+        intel
+            .matches("      - name: Checkout current dependency installer\n")
+            .count()
+            == 1
+            && checkout.contains("if: matrix.triple == 'x86_64-apple-darwin'\n        uses: actions/checkout@"),
+        "the one newer installer checkout must be guarded for Intel only"
+    );
+    assert!(
+        checkout.contains(&format!("ref: {installer_commit}\n          path: current-workflow")),
+        "all Intel matrix legs must use the same reviewed installer commit"
+    );
+    assert!(
+        intel_installer.contains("if: matrix.triple == 'x86_64-apple-darwin'")
+            && intel_installer.contains("uses: ./current-workflow/.github/actions/install-system-deps"),
+        "Intel must use the dependency installer checked out at the pinned commit"
+    );
+    assert!(
+        other_installers.contains("if: matrix.triple != 'x86_64-apple-darwin'\n")
+            && other_installers.contains("uses: ./.github/actions/install-system-deps"),
+        "non-Intel targets must keep using their tag-local installer"
     );
 }
 

@@ -488,7 +488,23 @@ jobs:
         with:
           targets: ${{ matrix.triple }}
 
+      # Keep the release source at its requested tag, but use the reviewed commit
+      # containing the Intel Homebrew lock workaround for dependency installation.
+      # Pinning it keeps every Intel matrix leg reproducible and trusted.
+      - name: Checkout current dependency installer
+        if: matrix.triple == 'x86_64-apple-darwin'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: dd32cbcc37df577fadf7e14f3484e1a7bce873de
+          path: current-workflow
+          fetch-depth: 1
+
+      - name: Install system dependencies (current Intel installer)
+        if: matrix.triple == 'x86_64-apple-darwin'
+        uses: ./current-workflow/.github/actions/install-system-deps
+
       - name: Install system dependencies
+        if: matrix.triple != 'x86_64-apple-darwin'
         uses: ./.github/actions/install-system-deps
 
       # workflow_dispatch checks out the requested tag, whose dependency action may predate the
