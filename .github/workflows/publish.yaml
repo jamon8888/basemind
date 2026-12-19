@@ -488,7 +488,22 @@ jobs:
         with:
           targets: ${{ matrix.triple }}
 
+      # The release source is intentionally checked out at the requested tag. The
+      # Intel Homebrew lock workaround may have been added after that tag, so use
+      # the current main-branch action without changing the source being released.
+      - name: Checkout current dependency installer
+        if: matrix.triple == 'x86_64-apple-darwin'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          path: current-workflow
+
+      - name: Install system dependencies (current Intel installer)
+        if: matrix.triple == 'x86_64-apple-darwin'
+        uses: ./current-workflow/.github/actions/install-system-deps
+
       - name: Install system dependencies
+        if: matrix.triple != 'x86_64-apple-darwin'
         uses: ./.github/actions/install-system-deps
 
       # workflow_dispatch checks out the requested tag, whose dependency action may predate the
